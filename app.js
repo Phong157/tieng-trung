@@ -37,7 +37,7 @@ async function push(){clearTimeout(timer);timer=0;if(!nowCol()||busy||!SYNC)retu
   finally{busy=false;wj(k,L);showNet();if(L!==now())timer||=setTimeout(push,1500);else if(nowCol()&&(Object.keys(L.dirty).length||L.setD)&&!timer)timer=setTimeout(push,fail?30000:PUSHMS)}}
 const now=()=>L, nowCol=()=>col;
 // Người ngoài nhóm của chủ app không được ghi lên kho chung: giữ mọi thứ trong trình duyệt của họ.
-let unsub=null,sub2=null,DB=null,root=null,rootQ=null,WAIT=false,SYNC=false,firstIn=[];
+let unsub=null,sub2=null,DB=null,root=null,rootQ=null,WAIT=false,SYNC=false,firstIn=[],LOADED=false; // LOADED: đã tải xong bài học. Trước đó không vẽ màn nào, kẻo vẽ lại làm mất chữ người dùng đang gõ.
 const settle=()=>{if(WAIT){WAIT=false;if(!OB)render()}};
 const noSync=()=>{unsub?.();sub2?.();unsub=sub2=null;col=root=rootQ=null;net='off';showNet();settle()};
 const newA=(g)=>({name:'',ava:0,t0:Date.now(),up:0,...(g?{g:1}:{})});
@@ -703,7 +703,7 @@ addEventListener('claude:export',e=>{if($('#jr'))e.detail.setRows('#jr',Object.k
 let view='';
 function go(h){if(location.hash==='#'+h)render();else location.hash=h}
 const solo=on=>document.body.classList.toggle('solo',!!on);
-function render(){const h=location.hash.slice(1)||'hom-nay';let m,tab=h;
+function render(){if(!LOADED)return;const h=location.hash.slice(1)||'hom-nay';let m,tab=h;
   if(WAIT&&(WEB||freshAcc())){solo(1);app.innerHTML='<div class="in"><h1>Tiếng Trung cơ khí</h1><p class="mut">Đang mở tài khoản…</p></div>';return}
   if(h!=='dang-ky')OB=null;solo(0);
   const at=(v,f)=>{hush();leaveVid();view=v;solo(1);f();document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'))};
@@ -727,7 +727,7 @@ async function boot(d={}){repId=d.repId||null;OB=d.ob||null;WAIT=WEB?true:freshA
   D.decks=[...D.decks.filter(d=>d.g!=='Đời sống'),...D.decks.filter(d=>d.g==='Đời sống')];for(const d of D.decks)for(const w of d.w)if(!W.has(w[0])){W.set(w[0],w);deckOf.set(w[0],d)}
   fetch('doc.json').then(r=>r.ok?r.json():[]).then(a=>{DC=new Map(a.map(x=>[x.z,x]));if(!quiz&&!inUse())render()}).catch(()=>{});
   fetch('audio.json').then(r=>r.ok?r.json():[]).then(a=>{AU=new Map(a.map(x=>[x.z,x.a]));aud()}).catch(()=>{});
-  calc();if(cur()&&Date.now()-cur().t1>1800000)finish(false);bar();render();connect().catch(()=>{net='off';showNet()});
+  LOADED=true;calc();if(cur()&&Date.now()-cur().t1>1800000)finish(false);bar();render();connect().catch(()=>{net='off';showNet()});
   window.claude?.use?.('sample').then(x=>{sample=x;foot();if(view==='buoi')render()}).catch(()=>{});window.claude?.use?.('dictation').then(dictOn).catch(()=>{});
   window.claude?.use?.('tts').then(t=>{tts=t;aud()}).catch(()=>{})}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
