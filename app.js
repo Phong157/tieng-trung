@@ -836,7 +836,9 @@ function stage(p,n){const T=[],S={talk:0,arm:'rest'},me=X={tlk:1,id:'dl'+p.id.sl
     lab:(m,x)=>{const e=$('#sy');if(e){e.className='say '+m;e.textContent=x}},
     done:()=>{clr();hush();S.talk=0;X=null}}}
 const lineBox=l=>`${guideB(l[0],'md')}<p class="vn">${esc(l[2])}</p>`, pbar=(i,n)=>`<div class="pb"><i style="width:${i/n*100}%"></i></div>`;
-const enter=(id,k)=>{const p=PI.get(id);if(!live(p)||!trOpen(p)){go(p?'den-'+id:'du-lich');return null}begin();return p};
+// Vào một bài khi đã tải xong bảng cách đọc và danh sách tiếng, để câu đầu tiên không bị thiếu
+let RDY=0;
+const enter=id=>{const p=PI.get(id);if(!live(p)||!trOpen(p)){go(p?'den-'+id:'du-lich');return null}if(!RDY){app.innerHTML='<div class="in" id="wdt"><h1>'+esc(p.vi)+'</h1><p class="mut">Đang tải bài…</p></div>';return null}begin();return p};
 // Kết một bài: ghi lại, rồi mời sang việc kế tiếp
 function stepEnd(p,k,score,h,sub,extra=''){log('tr',[p.id,k,Date.now(),score]);const na=nextAct(p);$('#tb').innerHTML=`<h1>${h}</h1><p style="margin-top:8px">${sub}</p>${extra}<div class="row"><button class="go big2" id="na">${esc(na.t)}</button></div><div class="row"><button id="ag3">Làm lại</button><button id="pb2">Về ${esc(p.vi)}</button></div>`;scrollTo(0,0);$('#na').onclick=na.f;$('#pb2').onclick=()=>go('den-'+p.id);$('#ag3').onclick=()=>render()}
 
@@ -942,8 +944,8 @@ async function boot(d={}){repId=d.repId||null;OB=d.ob||null;WAIT=WEB?true:freshA
   try{const r=await fetch('data.json');if(!r.ok)throw 0;for(const x of await r.json())D[x.kind]=x.v;const g=await fetch('teacher.json');if(!g.ok)throw 0;for(const x of await g.json())TG.set(x.n,x);const [vj,ij,tj]=await Promise.all(['video.json','icons.json','dulich.json'].map(f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()})));for(const x of tj)if(x.kind==='trip')TRIP.push(x);else{PL.push(x);PI.set(x.id,x)}VD=vj;for(const x of VD)VM.set(x.id,x);for(const x of ij)IC[x.n]=x.s;
     for(const x of VD)if(x.id[0]==='d')D.decks.push({id:x.id,g:'Đời sống',name:x.vi,w:x.words.map(w=>w.slice(0,4))})}catch{app.innerHTML='<div class="in"><h1>Chưa tải được bài học</h1><p>Kiểm tra mạng rồi mở lại app.</p></div>';return}
   D.decks=[...D.decks.filter(d=>d.g!=='Đời sống'),...D.decks.filter(d=>d.g==='Đời sống')];for(const d of D.decks)for(const w of d.w)if(!W.has(w[0])){W.set(w[0],w);deckOf.set(w[0],d)}
-  fetch('doc.json').then(r=>r.ok?r.json():[]).then(a=>{DC=new Map(a.map(x=>[x.z,x]));if(!quiz&&!inUse())render()}).catch(()=>{});
-  fetch('audio.json').then(r=>r.ok?r.json():[]).then(a=>{AU=new Map(a.map(x=>[x.z,x.a]));aud()}).catch(()=>{});
+  const w1=fetch('doc.json').then(r=>r.ok?r.json():[]).then(a=>{DC=new Map(a.map(x=>[x.z,x]));if(!quiz&&!inUse())render()}).catch(()=>{});
+  const w2=fetch('audio.json').then(r=>r.ok?r.json():[]).then(a=>{AU=new Map(a.map(x=>[x.z,x.a]));aud()}).catch(()=>{});Promise.all([w1,w2]).then(()=>{RDY=1;if(view==='gap'&&!X&&$('#wdt'))render()});
   LOADED=true;calc();if(cur()&&Date.now()-cur().t1>1800000)finish(false);bar();render();connect().catch(()=>{net='off';showNet()});
   window.claude?.use?.('sample').then(x=>{sample=x;foot();if(view==='buoi')render()}).catch(()=>{});window.claude?.use?.('dictation').then(dictOn).catch(()=>{});
   window.claude?.use?.('tts').then(t=>{tts=t;aud()}).catch(()=>{})}
