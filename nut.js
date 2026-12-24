@@ -42,7 +42,8 @@ function dat(o,el,truot){const{khung,v}=o;if(!el||!el.offsetWidth){v.style.opaci
 const nho=new Map(),THANH=new WeakMap(),nutCua=t=>[...t.querySelectorAll('button')],chon=t=>t.querySelector('[aria-pressed=true]'),khoa=t=>nutCua(t).map(b=>b.textContent).join('|');
 function thanh(t){if(THANH.has(t))return;const o=lay(t);THANH.set(t,o);
   const c=nho.get(khoa(t)),cu=c&&now()-c.luc<1500&&nutCua(t)[c.i];nho.delete(khoa(t));
-  if(cu&&cu!==chon(t)){dat(o,cu);dat(o,chon(t),1);if(!RM.matches)for(let s=t.nextElementSibling,k=0;s&&k<14;s=s.nextElementSibling,k++)s.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:280,easing:NHANH});
+  if(cu&&cu!==chon(t)){dat(o,cu);dat(o,chon(t),1);const m0=getComputedStyle(cu).color,m1=getComputedStyle(chon(t)).color;if(!RM.matches){cu.animate([{color:m1},{color:m0}],{duration:220});chon(t).animate([{color:m0},{color:m0,offset:.35},{color:m1}],{duration:260})}
+    if(!RM.matches)for(let s=t.nextElementSibling,k=0;s&&k<14;s=s.nextElementSibling,k++)s.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:280,easing:NHANH});
     if(c.phim&&document.activeElement===document.body)chon(t).focus({preventScroll:true})}else dat(o,chon(t));
   const vua=()=>{dat(o,chon(t));t.classList.toggle('tran',t.scrollWidth>t.clientWidth+1)};new ResizeObserver(()=>requestAnimationFrame(vua)).observe(t);
   t.addEventListener('click',e=>{const b=e.target.closest('button');if(b)nho.set(khoa(t),{i:o.den??nutCua(t).indexOf(chon(t)),luc:now(),phim:e.detail===0&&!o.keo});o.den=null},true);
