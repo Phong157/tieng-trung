@@ -27,3 +27,5 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Nội dung HSK 1, 2, 3
 Danh sách từ và thứ tự ngữ pháp theo các bảng từ vựng, ngữ pháp HSK thông dụng. Nghĩa, hội thoại, câu ví dụ, câu hỏi và video được viết riêng cho app này, không chép từ giáo trình nào.
+
+Hình vẽ tay của các từ kỹ thuật (thư mục h): tạo bằng AI Google Gemini.
