@@ -29,3 +29,5 @@ Nội dung HSK 1, 2, 3
 Danh sách từ và thứ tự ngữ pháp theo các bảng từ vựng, ngữ pháp HSK thông dụng. Nghĩa, hội thoại, câu ví dụ, câu hỏi và video được viết riêng cho app này, không chép từ giáo trình nào.
 
 Hình vẽ tay của các từ (thư mục h): tạo bằng AI Google Gemini.
+
+Bài giảng ngữ pháp trên bảng (giang.js, giaovien.js): cô và thầy giáo là nhân vật vẽ riêng cho app. Lời tiếng Việt do giọng đọc có sẵn trên máy của người học đọc, app không kèm tệp giọng này.
