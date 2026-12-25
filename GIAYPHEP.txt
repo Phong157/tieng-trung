@@ -14,6 +14,29 @@ https://creativecommons.org/licenses/by/4.0/
 
 Thứ tự nét chữ: Make Me a Hanzi / hanzi-writer-data, giấy phép Arphic Public License (tệp ARPHICPL.txt)
 
+Công cụ vẽ nét chữ (tệp hanzi-writer.min.js): Hanzi Writer 3.7.3, giấy phép MIT:
+
+The MIT License (MIT)
+
+Copyright (c) 2014 David Chanin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 Hình minh họa đồ vật: Fluent Emoji (Microsoft), giấy phép MIT:
 
 MIT License
@@ -28,4 +51,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 Nội dung HSK 1, 2, 3
 Danh sách từ và thứ tự ngữ pháp theo các bảng từ vựng, ngữ pháp HSK thông dụng. Nghĩa, hội thoại, câu ví dụ, câu hỏi và video được viết riêng cho app này, không chép từ giáo trình nào.
 
-Hình vẽ tay của các từ kỹ thuật (thư mục h): tạo bằng AI Google Gemini.
+Hình vẽ tay của các từ (thư mục h): tạo bằng AI Google Gemini.
+
+Bài giảng ngữ pháp trên bảng (giang.js, giaovien.js): cô và thầy giáo là nhân vật vẽ riêng cho app. Lời tiếng Việt do giọng đọc có sẵn trên máy của người học đọc, app không kèm tệp giọng này.
