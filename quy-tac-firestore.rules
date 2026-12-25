@@ -1,0 +1,69 @@
+rules_version = '2';
+// Quy tắc của kho dữ liệu app học tiếng Trung. Dán toàn bộ vào Firebase Console > Firestore > Rules.
+// Trước khi đăng quy tắc này phải có sẵn hai bản ghi, tạo bằng tay trong Console:
+//   quan-ly/cau-hinh   {max: <số người tối đa>, so: 0}
+//   quan-tri/<uid của người quản trị>   {ten: "..."}
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function cfg() { return /databases/$(db)/documents/quan-ly/cau-hinh; }
+    function tv(uid) { return /databases/$(db)/documents/thanh-vien/$(uid); }
+    function vaoRoi() { return request.auth != null; }
+    function laAdmin() { return vaoRoi() && exists(/databases/$(db)/documents/quan-tri/$(request.auth.uid)); }
+    // Số người sau khi ghi so với trước khi ghi
+    function soDoi(n) { return getAfter(cfg()).data.so == get(cfg()).data.so + n; }
+
+    // Tiến độ: chỉ chủ tài khoản. Người chờ duyệt hoặc bị khóa vẫn xem và xóa được dữ liệu của mình, nhưng không ghi thêm.
+    match /data/users/{uid}/{p=**} {
+      allow read, delete: if vaoRoi() && request.auth.uid == uid;
+      allow create, update: if vaoRoi() && request.auth.uid == uid
+        && get(tv(uid)).data.tt == 'vao'
+        && request.resource.data.keys().hasOnly(['j', 'u'])
+        && request.resource.data.j is string;
+    }
+
+    match /quan-tri/{uid} {
+      allow get: if vaoRoi() && request.auth.uid == uid;
+    }
+
+    // max: số người tối đa. so: số người đang được vào, chỉ đổi cùng lúc với bản ghi thành viên.
+    match /quan-ly/cau-hinh {
+      allow get: if vaoRoi();
+      allow update: if vaoRoi()
+        && request.resource.data.keys().hasOnly(['max', 'so'])
+        && request.resource.data.max is int && request.resource.data.so is int && request.resource.data.so >= 0
+        && (laAdmin() && request.resource.data.max >= 1 && request.resource.data.max <= 10000
+          || request.resource.data.max == resource.data.max && (
+            request.resource.data.so == resource.data.so + 1
+              && !exists(tv(request.auth.uid)) && getAfter(tv(request.auth.uid)).data.tt == 'vao'
+            || request.resource.data.so == resource.data.so - 1
+              && get(tv(request.auth.uid)).data.tt == 'vao' && !existsAfter(tv(request.auth.uid))));
+    }
+
+    match /thanh-vien/{uid} {
+      function moi() { return request.resource.data; }
+      function cuaToi() { return vaoRoi() && request.auth.uid == uid; }
+      function daHoc() { return exists(/databases/$(db)/documents/data/users/$(uid)/settings); }
+      allow get: if cuaToi() || laAdmin();
+      allow list: if laAdmin();
+      // Còn chỗ thì vào thẳng. Đủ người thì chờ duyệt, trừ người đã có tiến độ từ trước.
+      allow create: if cuaToi()
+        && moi().keys().hasOnly(['ten', 'email', 'tt', 't0', 'gan'])
+        && moi().ten is string && moi().ten.size() <= 24
+        && moi().email == request.auth.token.email
+        && moi().t0 == request.time && moi().gan == request.time
+        && (moi().tt == 'cho'
+          || moi().tt == 'vao' && soDoi(1) && (get(cfg()).data.so < get(cfg()).data.max || daHoc()));
+      // Chủ tài khoản chỉ đổi được tên và lần mở gần nhất. Quản trị chỉ đổi được trạng thái.
+      allow update: if cuaToi()
+          && moi().diff(resource.data).affectedKeys().hasOnly(['ten', 'gan'])
+          && moi().ten is string && moi().ten.size() <= 24 && moi().gan == request.time
+        || laAdmin()
+          && moi().diff(resource.data).affectedKeys().hasOnly(['tt'])
+          && moi().tt in ['vao', 'khoa']
+          && soDoi((moi().tt == 'vao' ? 1 : 0) - (resource.data.tt == 'vao' ? 1 : 0));
+      // Xóa tài khoản: phải xóa tiến độ trước. Người bị khóa không tự xóa bản ghi để vào lại được.
+      allow delete: if cuaToi() && !daHoc()
+        && (resource.data.tt == 'cho' || resource.data.tt == 'vao' && soDoi(-1));
+    }
+  }
+}
