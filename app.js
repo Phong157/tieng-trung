@@ -1049,7 +1049,7 @@ function render1(){const h=location.hash.slice(1)||'hom-nay';let m,tab=h;
 addEventListener('hashchange',()=>{quiz=null;leaveVid();hush();render();if(view!=='lop')scrollTo(0,0)});
 document.querySelector('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&(quiz||X?.ear)&&a.hash===(location.hash||'#hom-nay')){quiz=null;leaveVid();render()}});
 $('#endb').onclick=()=>finish();
-document.addEventListener('click',e=>{const b=e.target.closest('[data-say],[data-slow],[data-copy]');if(!b)return;if(b.dataset.copy)copy(b.dataset.copy);else speak(b.dataset.say||b.dataset.slow,!b.dataset.say)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say],[data-slow],[data-copy]');if(!b)return;if(b.dataset.copy)copy(b.dataset.copy);else{const t=b.dataset.say||b.dataset.slow;if(!AU.has(t)&&!voice&&!tts)return say('Từ này chưa có tiếng thu sẵn. Máy cần có giọng đọc tiếng Trung mới nghe được.',5000);speak(t,!b.dataset.say)}});
 window.claude?.hot?.snapshot?.(()=>({repId,range,vt,find,ob:OB?{...OB,qs:null,s:OB.s==='thi'?'trinh':OB.s}:null}));
 
 async function boot(d={}){repId=d.repId||null;OB=d.ob||null;WAIT=WEB?true:freshAcc()&&!!window.claude?.use;if(WAIT)setTimeout(settle,WEB?9000:2000);if(WEB)WEB.ready.then(()=>{if(!WEB.user()||!freshAcc())settle();if(LOADED&&!OB&&(webShut()?!['dang-nhap','chao','moi','dang-ky'].includes(view):view==='dang-nhap'))render()});range=d.range||'7';vt=d.vt||'de';find=d.find||'';
