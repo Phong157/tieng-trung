@@ -1,7 +1,7 @@
 rules_version = '2';
 // Quy tắc của kho dữ liệu app học tiếng Trung. Dán toàn bộ vào Firebase Console > Firestore > Rules.
 // Trước khi đăng quy tắc này phải có sẵn hai bản ghi, tạo bằng tay trong Console:
-//   quan-ly/cau-hinh   {max: <số người tối đa>, so: 0}
+//   quan-ly/cau-hinh   {max: 50, so: 0}   (max là số người tối đa)
 //   quan-tri/<uid của người quản trị>   {ten: "..."}
 service cloud.firestore {
   match /databases/{db}/documents {
