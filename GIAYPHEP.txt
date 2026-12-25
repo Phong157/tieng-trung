@@ -30,4 +30,4 @@ Danh sách từ và thứ tự ngữ pháp theo các bảng từ vựng, ngữ p
 
 Hình vẽ tay của các từ kỹ thuật (thư mục h): tạo bằng AI Google Gemini.
 
-Bài giảng ngữ pháp trên bảng (giang.js): cô và thầy giáo là nhân vật vẽ riêng cho app. Lời tiếng Việt do giọng đọc có sẵn trên máy của người học đọc, app không kèm tệp giọng này.
+Bài giảng ngữ pháp trên bảng (giang.js, giaovien.js): cô và thầy giáo là nhân vật vẽ riêng cho app. Lời tiếng Việt do giọng đọc có sẵn trên máy của người học đọc, app không kèm tệp giọng này.

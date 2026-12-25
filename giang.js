@@ -5,8 +5,8 @@
 window.GIANG = M => {
 const { $, esc, shuf, pct, hskG, go, hush, begin, log, setSave, leaveVid, auPlay, app } = M, syn = window.speechSynthesis;
 const NGUOI_GIANG = {
-  co: { ten: 'cô', Ten: 'Cô', rig: 'GV', giong: /ho[aà]i|linh|female|nữ/i, cao: 1.05 },
-  thay: { ten: 'thầy', Ten: 'Thầy', rig: 'COL', giong: /nam ?minh|male|nam\b/i, cao: 0.75 }
+  co: { ten: 'cô', Ten: 'Cô', ve: 'co', giong: /ho[aà]i|linh|female|nữ/i, cao: 1.05 },
+  thay: { ten: 'thầy', Ten: 'Thầy', ve: 'thay', giong: /nam ?minh|male|nam\b/i, cao: 0.75 }
 };
 const HAN = /[\u3400-\u9fff]/;
 const chiHan = s => s.replace(/[^\u3400-\u9fff]/g, '');
@@ -154,9 +154,9 @@ function veLop(cv, X_, now) {
   c.fillStyle = '#a57a4d'; c.fillRect(346, 456, 580, 12); c.fillStyle = '#fff'; c.fillRect(420, 450, 44, 8); c.fillStyle = '#ffe08a'; c.fillRect(476, 450, 34, 8);
   veBang(c, s.bang, X_);
   const gio = Math.min(1, (now - X_.doiTay) / 260), nhe = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  NV.person(c, NGUOI_GIANG[X_.ng].rig, {
-    x: 134, y: 196, s: .98, dir: .3, t: nhe ? 0 : t, arm: X_.nghe ? 'rest' : s.sauHoi && !X_.traLoi ? 'talk' : s.tay, k: gio * (2 - gio), smile: 1,
-    mouth: noi ? .12 + .62 * Math.abs(Math.sin(now / 92) * Math.sin(now / 233 + 1)) : 0, blink: t % 3.9 < .13,
+  GV2.ve(c, NGUOI_GIANG[X_.ng].ve, {
+    x: 122, y: 178, s: 1, t: nhe ? 0 : t, arm: X_.nghe ? 'rest' : s.sauHoi && !X_.traLoi ? 'talk' : s.tay, k: gio * (2 - gio),
+    mouth: noi ? .12 + .62 * Math.abs(Math.sin(now / 92) * Math.sin(now / 233 + 1)) : 0, blink: t % 3.9 < .13 ? 1 : 0,
     gaze: s.tay === 'point' ? .9 : .1, brow: X_.nghe ? .8 : noi ? .3 : 0, nod: noi && !nhe ? Math.sin(now / 300) * 1.5 : 0
   });
 }
