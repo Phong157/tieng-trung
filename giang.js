@@ -142,23 +142,45 @@ function veBang(c, b, X_) {
   });
   if (b.k === 'het') { y = vietBang(c, b.f, y, 40, { to: X_.to, min: 28 }) + 14; for (const z of b.cau) y = vietBang(c, z, y, 40, { font: PH, dam: 600, to: X_.to, min: 28 }) + 6; }
 }
+// Người 3D (giaovien3d.js, ba-chieu.min.js và mẫu trong gv/) chỉ được tải khi mở bài giảng; máy không vẽ được 3D thì dùng hình 2D.
+const tep3D = src => new Promise((duoc, hong) => { const e = document.createElement('script'); e.src = src; e.onload = duoc; e.onerror = hong; document.head.append(e); });
+let bo3D;
+const tai3D = id => (bo3D = bo3D || tep3D('ba-chieu.min.js').then(() => tep3D('giaovien3d.js')).catch(e => { bo3D = null; throw e; })).then(() => GV3.tai(id));
 function veLop(cv, X_, now) {
-  const q = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * q), h = Math.round(cv.clientHeight * q);
+  // máy yếu (trung bình dưới 22 hình/giây): vẽ nhỏ hơn và bỏ bóng đổ
+  if (X_.nguoi && X_.truoc && now - X_.truoc < 400) { X_.tb = X_.tb ? X_.tb * .96 + (now - X_.truoc) * .04 : 30; if (++X_.khung > 60 && X_.tb > 45) X_.nheMay = 1; }
+  X_.truoc = now;
+  const q = Math.min(X_.nheMay ? 1 : 2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * q), h = Math.round(w * 560 / 960);
   if (!w || !h) return;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  const c = cv.getContext('2d'), t = now / 1000, s = X_.S[X_.i], noi = X_.noi;
+  const c = cv.getContext('2d'), t = now / 1000, s = X_.S[X_.i], noi = X_.noi, N = X_.nguoi;
+  const nhe = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (N) c.drawImage(GV3.lopHoc(w, h, 'nen'), 0, 0);
   c.setTransform(w / 960, 0, 0, h / 560, 0, 0);
-  c.fillStyle = '#e7dfd0'; c.fillRect(0, 0, 960, 560); c.fillStyle = '#c09a68'; c.fillRect(0, 490, 960, 70);
-  c.fillStyle = '#8a623c'; c.beginPath(); c.roundRect(332, 24, 608, 440, 12); c.fill();
-  c.fillStyle = '#1f5a48'; c.fillRect(346, 38, 580, 412);
-  c.fillStyle = '#a57a4d'; c.fillRect(346, 456, 580, 12); c.fillStyle = '#fff'; c.fillRect(420, 450, 44, 8); c.fillStyle = '#ffe08a'; c.fillRect(476, 450, 34, 8);
+  if (!N) {
+    c.fillStyle = '#e7dfd0'; c.fillRect(0, 0, 960, 560); c.fillStyle = '#c09a68'; c.fillRect(0, 490, 960, 70);
+    c.fillStyle = '#8a623c'; c.beginPath(); c.roundRect(332, 24, 608, 440, 12); c.fill();
+    c.fillStyle = '#1f5a48'; c.fillRect(346, 38, 580, 412);
+    c.fillStyle = '#a57a4d'; c.fillRect(346, 456, 580, 12);
+  }
   veBang(c, s.bang, X_);
-  const gio = Math.min(1, (now - X_.doiTay) / 260), nhe = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  GV2.ve(c, NGUOI_GIANG[X_.ng].ve, {
-    x: 122, y: 178, s: 1, t: nhe ? 0 : t, arm: X_.nghe ? 'rest' : s.sauHoi && !X_.traLoi ? 'talk' : s.tay, k: gio * (2 - gio),
-    mouth: noi ? .12 + .62 * Math.abs(Math.sin(now / 92) * Math.sin(now / 233 + 1)) : 0, blink: t % 3.9 < .13 ? 1 : 0,
-    gaze: s.tay === 'point' ? .9 : .1, brow: X_.nghe ? .8 : noi ? .3 : 0, nod: noi && !nhe ? Math.sin(now / 300) * 1.5 : 0
-  });
+  // chờ bấm nút: đứng nghỉ; người học đọc to: khum tay lắng nghe; trả lời sai: động viên
+  const tay = !X_.daMo ? 'rest' : X_.nghe ? 'listen' : s.sauHoi && !X_.traLoi ? 'thu' : s.tay;
+  if (tay !== X_.tay) { X_.tay = tay; X_.tuLuc = now; }
+  if (N) {
+    GV3.ve(c, N, { tay, t: (now - X_.tuLuc) / 1000, noi, nhe, nheMay: X_.nheMay, gio: t }, w / 960);
+    c.drawImage(GV3.lopHoc(w, h, 'ban'), 0, 0, 960, 560);
+  } else if (X_.ve2D) {
+    const gio = Math.min(1, (now - X_.tuLuc) / 260);
+    GV2.ve(c, NGUOI_GIANG[X_.ng].ve, {
+      x: 122, y: 178, s: 1, t: nhe ? 0 : t, arm: tay === 'listen' ? 'rest' : tay === 'thu' ? 'talk' : tay, k: gio * (2 - gio),
+      mouth: noi ? .12 + .62 * Math.abs(Math.sin(now / 92) * Math.sin(now / 233 + 1)) : 0, blink: t % 3.9 < .13 ? 1 : 0,
+      gaze: tay === 'point' ? .9 : .1, brow: X_.nghe ? .8 : noi ? .3 : 0, nod: noi && !nhe ? Math.sin(now / 300) * 1.5 : 0
+    });
+  } else {
+    c.fillStyle = '#6b5236'; c.font = `600 22px ${PV}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(`${NGUOI_GIANG[X_.ng].Ten} đang vào lớp…`, 164, 270);
+  }
 }
 
 // ---------- màn hình bài giảng
@@ -168,7 +190,7 @@ function vGiang(n, so) {
   leaveVid(); hush();
   const ng = M.L.set.gv === 'thay' ? 'thay' : 'co', P = NGUOI_GIANG[ng], tiep = G[so] ? `giang-${n}-${so + 1}` : n < 3 ? `giang-${n + 1}-1` : '';
   const me = M.X = {
-    giang: 1, id: 'hsk' + n, ng, i: 0, S: soanGiang(g, so, ng), chon: shuf([[g.q[1], 1], [g.q[2], 0]]), luot: 0, chay: 0, noi: 0, nghe: 0, doiTay: 0, traLoi: null,
+    giang: 1, id: 'hsk' + n, ng, i: 0, S: soanGiang(g, so, ng), chon: shuf([[g.q[1], 1], [g.q[2], 0]]), luot: 0, chay: 0, noi: 0, nghe: 0, doiTay: 0, traLoi: null, khung: 0,
     to: g.f.match(/[\u3400-\u9fff]+/g) || [], stop() { me.luot++; me.chay = me.noi = 0; }
   };
   app.innerHTML = `<div class="vw"><div class="stage gst"><canvas id="lop" role="img" aria-label="${P.Ten} giáo đứng bên bảng, giảng ${esc(g.t)}"></canvas><div class="ov" id="gov"><button class="go" id="play">Nghe ${P.ten} giảng</button></div></div>
@@ -179,6 +201,7 @@ function vGiang(n, so) {
   const cv = $('#lop'), cuoi = me.S.length - 1, hoi = me.S.findIndex(s => s.hoi);
   const khung = now => { if (M.X !== me || !cv.isConnected) return; requestAnimationFrame(khung); if (!document.hidden) veLop(cv, me, now); };
   requestAnimationFrame(khung);
+  tai3D(ng).then(n => { me.nguoi = n; }).catch(e => { console.warn('Không vẽ được giáo viên 3D, dùng hình 2D', e); me.ve2D = 1; });
   const giong = () => {
     if (M.X !== me) return; const e = $('#ggi'); e.hidden = !!(giongViet(ng).v || M.tts);
     e.textContent = 'Máy này chưa có giọng đọc tiếng Việt nên lời giảng hiện bằng chữ, câu tiếng Trung vẫn có tiếng. Trên Windows, mở trang bằng trình duyệt Edge thường có sẵn giọng Việt.';
@@ -205,7 +228,7 @@ function vGiang(n, so) {
   };
   async function chay() {
     const my = ++me.luot, con = () => M.X === me && me.luot === my;
-    hush(); begin(); $('#gov').classList.add('hide'); me.chay = 1;
+    hush(); begin(); $('#gov').classList.add('hide'); me.chay = me.daMo = 1;
     for (; me.i < me.S.length; me.i++) {
       const s = me.S[me.i];
       begin(); me.nghe = 0; me.doiTay = performance.now(); $('#gopt').innerHTML = ''; hien();

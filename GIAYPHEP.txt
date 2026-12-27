@@ -37,6 +37,13 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+Cô và thầy giáo 3D trong bài giảng ngữ pháp (tệp gv/co.vrm và gv/thay.vrm): sửa từ mẫu AvatarSample_A và AvatarSample_C của VRoid Project (pixiv Inc.).
+Điều kiện ghi trong chính tệp mẫu: ai cũng được dùng, được sửa đổi, được phân phối lại, được dùng thương mại, không bắt buộc ghi nguồn.
+https://hub.vroid.com/license?allowed_to_use_user=everyone&characterization_allowed_user=everyone&corporate_commercial_use=allow&credit=unnecessary&modification=allow&personal_commercial_use=profit&redistribution=allow&sexual_expression=allow&version=1&violent_expression=allow
+Đã sửa: nén ảnh và lưới, đổi màu áo, quần, mắt của thầy, bỏ găng tay, thêm kính. Cách làm: cong-cu/nen-vrm.py.
+
+Bộ vẽ 3D (tệp ba-chieu.min.js): three.js 0.186, bản quyền 2010-2026 three.js authors, và @pixiv/three-vrm 3.7.0, bản quyền 2019-2026 pixiv Inc., đều theo giấy phép MIT (toàn văn giống giấy phép MIT của Hanzi Writer ở trên).
+
 Hình minh họa đồ vật: Fluent Emoji (Microsoft), giấy phép MIT:
 
 MIT License
