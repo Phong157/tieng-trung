@@ -28,9 +28,13 @@ function cauThoai(d, k) {
   return o;
 }
 
+// Bài phát âm: hai cô thay phiên nhau, mỗi video một màu áo
+const AO = ['', '#2f4f86', '#6fb39a', '#a8455a', '#e6d3ae', '#7fa9d6', '#b59ad0', '#5d6470'];
+const coGiao = id => { const i = +id.slice(1) - 1; return { id: i % 2 ? 'co2' : 'co1', mau: AO[i % AO.length] }; };
+
 async function tai(d) {
   const k = await json(`cv/${d.id}.json`), lop = /^b\d/.test(d.id) && d.steps;
-  const [nen, mo, truoc, ...ng] = await Promise.all([...(lop ? [0, 0, 0] : [anh(`cv/${k.b}.webp`), anh(`cv/${k.b}-m.webp`), k.t ? anh(`cv/${k.b}-t.webp`) : 0]), ...k.n.map(v => GV3.tai(v))]);
+  const [nen, mo, truoc, ...ng] = await Promise.all([...(lop ? [0, 0, 0] : [anh(`cv/${k.b}.webp`), anh(`cv/${k.b}-m.webp`), k.t ? anh(`cv/${k.b}-t.webp`) : 0]), ...(lop ? [NA.tai(coGiao(d.id).id)] : k.n.map(v => GV3.tai(v)))]);
   return { d, k, lop, nen, mo, truoc, ng, cau: lop ? [] : cauThoai(d, k), doan: -1, tu: [{}, {}] };
 }
 const tron = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
@@ -105,7 +109,7 @@ function veLop(c, S, t, gio, nheMay, q) {
   const am = mieng(k.M, t), tn = d.turns.some(x => t >= x[0] && t < x[1]), tu = d.steps.some(s => s.w.some(w => t >= w[3][0] - .5 && t < w[3][1] + .4)), b = d.steps.find(s => t >= s.t0 && t < s.t1);
   if (am > .02) S.noiLuc = gio; const noi = gio - (S.noiLuc ?? -9) < .8 && !nhay || am > .02;
   const g = t < 2.4 ? 'wave' : t > d.end - 4 ? 'thu' : tn ? 'listen' : tu ? 'point' : !noi ? 'rest' : ['talk', 'point', 'up', 'talk', 'point'][floor((b ? t - b.t0 : t) / 3.4) % 5];
-  nguoi(c, S, 0, { ...giu(S, 0, g, gio, nhay), am: tn ? 0 : am, khung: { x: 182, dinh: 60, ti: 455, w: 520, h: 520 }, khongBong: 0, nhay, nheMay, gio }, q);
+  NA.ve(c, S.ng[0], { ...giu(S, 0, g, gio, nhay), am: tn ? 0 : am, mau: coGiao(d.id).mau, khung: { x: 176, dinh: 52, ti: 286, w: 520, h: 520 }, nhay, gio }, q);
   c.restore(); return true;
 }
 
@@ -128,6 +132,6 @@ function gan(v, S, con, daChay) {
   // đổi cảnh đúng lúc hình của video đổi
   if (v.requestVideoFrameCallback) { const kh = now => { if (!con() || hong) return; v.requestVideoFrameCallback(kh); if (S.lop) return; const f = floor(v.currentTime * F + .02), n = S.k.S.findIndex(s => f >= s[0] && f < s[1]); if (n !== S.doan) mot(performance.now()); }; v.requestVideoFrameCallback(kh); }
 }
-return { tai, ve, gan };
+return { tai, ve, gan, coGiao };
 })();
 window.V3 = V3;
