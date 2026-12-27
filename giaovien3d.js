@@ -85,6 +85,11 @@ const MAU = {
   co: { tep: 'gv/co', dinh: 74, ti: 455, x: 176, voi: .3, nu: 1, cam: -.205 },
   thay: { tep: 'gv/thay', dinh: 50, ti: 435, x: 176, voi: .19, cam: -.215 }
 };
+// các vai trong video bài học; k = 't' có lớp tóc, mi rời; 'p' có phụ kiện (mũ, ống nghe)
+for (const v of 'minh:t li:tn phucVu:n banTra:t chuSap:tn thuNgan:tn bac:t leTan:tn dongNghiep: bacSi:tpn giaoHang: banVe:tn baCu:tn me:tn quanDoc:t thoTrang:p minhMu:p tho:p taiXe: ban:t banNu:tn'.split(' ')) {
+  const [ten, k] = v.split(':'); MAU[ten] = { tep: 'gv/' + ten, dinh: 60, ti: 450, x: 176, voi: .25, nu: /n/.test(k), cam: -.21, toc: /t/.test(k), phu: /p/.test(k) };
+}
+MAU.co.toc = MAU.thay.toc = true;
 const kho = {};
 function tai(id) { return kho[id] || (kho[id] = taiMau(id).catch(e => { delete kho[id]; throw e; })); }
 async function layAnh(u, mau) {
@@ -98,12 +103,14 @@ const THREE_DA = s => s.replace('vec3 irradiance = dotNL * directLight.color;', 
   .replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', 'reflectedLight.directDiffuse += wrapDa * directLight.color * BRDF_Lambert( material.diffuseColor );');
 async function taiMau(id) {
   const M = MAU[id]; boVe();
-  const [g, thanM, thanN, dauM, dauN, tocM] = await Promise.all([new B3.GLTFLoader().setMeshoptDecoder(B3.MeshoptDecoder).loadAsync(M.tep + '.glb'), layAnh(M.tep + '-than.webp', 1), layAnh(M.tep + '-than-n.webp'), layAnh(M.tep + '-dau.webp', 1), layAnh(M.tep + '-dau-n.webp'), layAnh(M.tep + '-toc.webp', 1)]);
+  const [g, thanM, thanN, dauM, dauN, tocM, phuM] = await Promise.all([new B3.GLTFLoader().setMeshoptDecoder(B3.MeshoptDecoder).loadAsync(M.tep + '.glb'), layAnh(M.tep + '-than.webp', 1), layAnh(M.tep + '-than-n.webp'), layAnh(M.tep + '-dau.webp', 1), layAnh(M.tep + '-dau-n.webp'), M.toc && layAnh(M.tep + '-toc.webp', 1), M.phu && layAnh(M.tep + '-phu.webp', 1)]);
   const vrm = g.scene, x = {}, hinh = [];
   vrm.traverse(o => {
     if (o.isBone) x[o.name] = o; if (!o.isMesh) return;
     o.frustumCulled = false; o.castShadow = o.receiveShadow = true; if (o.morphTargetDictionary) hinh.push(o);
-    if (o.name === 'toc') { o.material = new B3.MeshStandardMaterial({ map: tocM, roughness: .74, alphaTest: .42, side: B3.DoubleSide, envMapIntensity: .22, color: '#b9b2ae' }); o.castShadow = false; const k = o.clone(); k.material = o.material.clone(); k.material.alphaTest = .02; k.material.transparent = true; k.material.depthWrite = false; k.renderOrder = 2; k.castShadow = k.receiveShadow = false; them.push([o.parent, k]); hinh.push(k); }
+    if (o.name === 'toc' && !M.toc) o.visible = false; // tóc giấu dưới mũ
+    else if (o.name === 'toc') { o.material = new B3.MeshStandardMaterial({ map: tocM, roughness: .74, alphaTest: .42, side: B3.DoubleSide, envMapIntensity: .22, color: '#b9b2ae' }); o.castShadow = false; const k = o.clone(); k.material = o.material.clone(); k.material.alphaTest = .02; k.material.transparent = true; k.material.depthWrite = false; k.renderOrder = 2; k.castShadow = k.receiveShadow = false; them.push([o.parent, k]); hinh.push(k); }
+    else if (o.name === 'phu') o.material = new B3.MeshStandardMaterial({ map: phuM, roughness: .38, color: /^(minhMu|tho)$/.test(id) ? '#ffcf2e' : '#ffffff' });
     else { const d = o.name === 'dau'; o.material = new B3.MeshStandardMaterial({ map: d ? dauM : thanM, normalMap: d ? dauN : thanN, roughness: d ? .56 : .82, envMapIntensity: d ? .5 : .6, color: d ? '#f3e4da' : '#ffffff' }); if (d) DA(o.material); }
   });
   for (const [a, k] of them) a.add(k); them.length = 0;
@@ -342,7 +349,7 @@ class Nguoi {
     const mm = this.lx.mieng.toi(MOI.map((_, q) => q === loai ? manh : q === 0 ? manh * .22 : 0), dt);
     MOI.forEach((n, q) => E.setValue(n, mm[q]));
     const noi_ = Math.min(1, mm.reduce((a, b) => a + b, 0) * 1.6);
-    E.setValue('cuoi', cuoi * (.9 - .45 * noi_) * (1 - vui)); E.setValue('vui', vui * (1 - .5 * noi_)); E.setValue('ma', cuoi * .4 + vui * .5); E.setValue('buon', buon * .7); E.setValue('mayLen', ngac * .5 + nhip * .3 + cuoi * .12); E.setValue('blink', ch);
+    E.setValue('cuoi', cuoi * (1.25 - .45 * noi_) * (1 - vui)); E.setValue('vui', vui * (1 - .5 * noi_)); E.setValue('ma', cuoi * .55 + vui * .5); E.setValue('buon', buon * .7); E.setValue('mayLen', ngac * .5 + nhip * .3 + cuoi * .12); E.setValue('blink', ch);
     v.update(dt);
   }
 }
