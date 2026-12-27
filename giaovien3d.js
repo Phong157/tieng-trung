@@ -1,5 +1,5 @@
-// Cô và thầy giáo 3D của bài giảng ngữ pháp. Chỉ được tải khi mở một bài giảng (xem giang.js).
-// GV3.tai('co'|'thay') tải mẫu; GV3.nen/GV3.ban vẽ lớp học và bàn giáo viên; GV3.ve vẽ người theo cử chỉ.
+// Nhân vật 3D của bài giảng ngữ pháp (giang.js) và của video bài học (video3d.js). Chỉ được tải khi cần.
+// GV3.tai('co'|'thay'|vai trong VAI) tải mẫu; GV3.nen/GV3.ban vẽ lớp học và bàn giáo viên; GV3.ve vẽ người theo cử chỉ.
 //
 // Hệ trục của người: x = sang trái của người đó (bên phải người xem, phía bảng), y = lên, z = ra trước mặt.
 // Mỗi cử chỉ chỉ nói bàn tay ở đâu, ngón hướng nào, lòng bàn tay hướng nào; khuỷu tay do phép giải hai khớp tự tính,
@@ -17,9 +17,12 @@ function boVe() {
   R.setClearColor(0, 0); R.shadowMap.type = B3.PCFShadowMap;
   return R;
 }
-function veRa(canh, may, w, h) {
+let mt;
+function moiTruong() { if (!mt) { const p = new B3.PMREMGenerator(boVe()); mt = p.fromScene(new B3.RoomEnvironment(), .04).texture; p.dispose(); } return mt; }
+function veRa(canh, may, w, h, phim) {
   const r = boVe(), s = r.getSize(new B3.Vector3());
   if (s.x !== w || s.y !== h) r.setSize(w, h, false);
+  r.toneMapping = phim ? B3.ACESFilmicToneMapping : B3.NoToneMapping; r.toneMappingExposure = .8;
   r.render(canh, may); return r.domElement;
 }
 
@@ -76,28 +79,48 @@ function lopHoc(w, h, phan) {
   return chup[phan];
 }
 
-// ---------- tải mẫu
+// ---------- tải mẫu: người thật quét 3D trong bộ Microsoft Rocketbox (giấy phép MIT), đã chuyển bằng cong-cu/chuyen-nguoi.
+// dinh = đỉnh đầu, ti = điểm ảnh cho một mét, x = tâm người trong khung bài giảng; voi = tay với tới bảng
 const MAU = {
-  co: { tep: 'gv/co.vrm', dinh: 74, ti: 500, x: 158, voi: .3, cam: -.2 },
-  thay: { tep: 'gv/thay.vrm', dinh: 44, ti: 446, x: 160, voi: .19, cam: -.232, kinh: 1 }
+  co: { tep: 'gv/co', dinh: 74, ti: 455, x: 176, voi: .3, nu: 1, cam: -.205 },
+  thay: { tep: 'gv/thay', dinh: 50, ti: 435, x: 176, voi: .19, cam: -.215 }
 };
 const kho = {};
 function tai(id) { return kho[id] || (kho[id] = taiMau(id).catch(e => { delete kho[id]; throw e; })); }
-async function taiMau(id) {
-  boVe();
-  const tai_ = new B3.GLTFLoader();
-  tai_.register(p => {
-    // đọc ảnh thẳng từ tệp, không qua địa chỉ blob: để chạy được cả ở trang chặn blob
-    p.loadImageSource = async i => {
-      const s = p.json.images[i], buf = await p.getDependency('bufferView', s.bufferView);
-      const t = new B3.Texture(await createImageBitmap(new Blob([buf], { type: s.mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
-      t.flipY = false; t.needsUpdate = true; return t;
-    };
-    return new B3.VRMLoaderPlugin(p);
-  });
-  const vrm = (await tai_.loadAsync(MAU[id].tep)).userData.vrm;
-  return new Nguoi(id, vrm);
+async function layAnh(u, mau) {
+  const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status);
+  const t = new B3.Texture(await createImageBitmap(await r.blob(), { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+  t.flipY = false; t.wrapS = t.wrapT = B3.RepeatWrapping; t.anisotropy = 8; if (mau) t.colorSpace = B3.SRGBColorSpace; t.needsUpdate = true; return t;
 }
+// Da người: ánh sáng lan vào vùng tối và ửng đỏ ở ranh giới sáng tối, thay cho mặt nhựa
+const DA = m => { m.onBeforeCompile = p => { p.fragmentShader = p.fragmentShader.replace('#include <lights_physical_pars_fragment>', THREE_DA(B3.ShaderChunk.lights_physical_pars_fragment)); }; m.customProgramCacheKey = () => 'da'; };
+const THREE_DA = s => s.replace('vec3 irradiance = dotNL * directLight.color;', 'float w0 = dot( geometryNormal, directLight.direction ); vec3 wrapDa = clamp( ( vec3( w0 ) + vec3( .24, .08, .04 ) ) / ( 1. + vec3( .24, .08, .04 ) ), 0., 1. ); vec3 irradiance = dotNL * directLight.color;')
+  .replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );', 'reflectedLight.directDiffuse += wrapDa * directLight.color * BRDF_Lambert( material.diffuseColor );');
+async function taiMau(id) {
+  const M = MAU[id]; boVe();
+  const [g, thanM, thanN, dauM, dauN, tocM] = await Promise.all([new B3.GLTFLoader().setMeshoptDecoder(B3.MeshoptDecoder).loadAsync(M.tep + '.glb'), layAnh(M.tep + '-than.webp', 1), layAnh(M.tep + '-than-n.webp'), layAnh(M.tep + '-dau.webp', 1), layAnh(M.tep + '-dau-n.webp'), layAnh(M.tep + '-toc.webp', 1)]);
+  const vrm = g.scene, x = {}, hinh = [];
+  vrm.traverse(o => {
+    if (o.isBone) x[o.name] = o; if (!o.isMesh) return;
+    o.frustumCulled = false; o.castShadow = o.receiveShadow = true; if (o.morphTargetDictionary) hinh.push(o);
+    if (o.name === 'toc') { o.material = new B3.MeshStandardMaterial({ map: tocM, roughness: .74, alphaTest: .42, side: B3.DoubleSide, envMapIntensity: .22, color: '#b9b2ae' }); o.castShadow = false; const k = o.clone(); k.material = o.material.clone(); k.material.alphaTest = .02; k.material.transparent = true; k.material.depthWrite = false; k.renderOrder = 2; k.castShadow = k.receiveShadow = false; them.push([o.parent, k]); hinh.push(k); }
+    else { const d = o.name === 'dau'; o.material = new B3.MeshStandardMaterial({ map: d ? dauM : thanM, normalMap: d ? dauN : thanN, roughness: d ? .56 : .82, envMapIntensity: d ? .5 : .6, color: d ? '#f3e4da' : '#ffffff' }); if (d) DA(o.material); }
+  });
+  for (const [a, k] of them) a.add(k); them.length = 0;
+  const mat = ['leftEye', 'rightEye'].map(n => x[n]);
+  // bộ điều khiển thân, mặt và mắt theo tên khớp chung
+  const nguoi = {
+    scene: vrm, lookAt: {}, xuong: n => x[n],
+    humanoid: { getNormalizedBoneNode: n => x[n], getRawBoneNode: n => x[n] },
+    mat: (n, v) => { for (const o of hinh) { const i = o.morphTargetDictionary?.[n]; if (i != null) o.morphTargetInfluences[i] = v; } },
+    update() {
+      const p = nguoi.lookAt.target?.position; if (!p) return;
+      for (const m of mat) { m.quaternion.identity(); m.updateWorldMatrix(true, false); const l = m.worldToLocal(p.clone()), a = Math.max(-.42, Math.min(.42, Math.atan2(l.x, l.z))), b = Math.max(-.2, Math.min(.13, Math.atan2(l.y, Math.hypot(l.x, l.z)))); m.rotation.set(-b, a, 0, 'YXZ'); }
+    }
+  };
+  return new Nguoi(id, nguoi, M);
+}
+const them = [];
 
 // ---------- cử chỉ. t = giây từ lúc bắt đầu cử chỉ, n = nhịp nói 0..1, i = thời gian chung cho dao động nghỉ
 // Bàn tay: neo (vai/dau/bung), cho = vị trí tính theo chiều dài cánh tay (dau: mét), ngon = hướng ngón, long = hướng lòng bàn tay,
@@ -149,6 +172,33 @@ const CU_CHI = {
     T: { neo: 'bung', cho: [-.075, .085, .2], ngon: [-1, .05, .1], long: [0, .55, -.8], khuyu: [.9, -.6, 0], co: MEM },
     xoay: 6, dauN: 6, dauG: -2 + 2 * n, tren: t % 5 > 1 && t % 5 < 2.4 ? 1 : 0, cuoi: .4, may: .5
   }),
+  // hỏi người đối diện: ngửa một bàn tay, hơi nghiêng đầu
+  hoi: (t, n) => ({
+    T: { neo: 'vai', cho: [.14 + .04 * n, -.34 + .05 * s_(t * 2.2) + .05 * n, .68], ngon: [.42, .28, .86], long: [-.35, .9, .2], khuyu: [.55, -1, -.3], co: [.05, .06, .12, .2, .26] },
+    P: TAY_BUONG, xoay: 4, nghieng: 2, dauN: 6, dauG: 2 * n, cuoi: .5, may: .7
+  }),
+  // mời, chỉ hướng: đưa bàn tay mở sang bên người đối diện
+  moi: (t, n) => ({
+    T: { neo: 'vai', cho: [.44, -.2 + .03 * s_(t * 1.6) + .04 * n, .56], ngon: [.92, .12, .4], long: [-.2, .75, .7], khuyu: [.3, -1, -.2], co: [.05, .02, .08, .16, .22] },
+    P: TAY_BUONG, xoay: 8, than: 3, dauG: 3 * n, dauN: 2, cuoi: .7, may: .3
+  }),
+  // nói về mình, cảm ơn, xin lỗi: tay đặt lên ngực, cúi nhẹ
+  minh: (t, n) => ({
+    P: { neo: 'bung', cho: [-.0, .13, .16], ngon: [-.85, .5, .1], long: [0, 0, -1], khuyu: [.9, -.6, 0], co: MEM },
+    T: TAY_BUONG, xoay: 2, gap: 5 * Math.exp(-Math.pow(t - .7, 2) * 3), dauG: 9 * Math.exp(-Math.pow(t - .7, 2) * 3) + 2 * n, dauN: 3, cuoi: .8, may: .2
+  }),
+  // đồng ý: gật đầu, tay nhấn nhẹ
+  gat: (t, n) => ({
+    P: { neo: 'vai', cho: [.1, -.42 + .06 * n, .6], ngon: [.2, .3, .9], long: [-.6, .75, .3], khuyu: [.6, -1, -.35], co: [.1, .1, .18, .26, .32] },
+    T: TAY_BUONG, xoay: 3, dauG: 8 * Math.exp(-t * .9) * Math.max(0, s_(t * 5.5)) + 2 * n, dauN: 2, cuoi: .8, may: .2
+  }),
+  // đứng nghe người kia nói: chú ý, thỉnh thoảng gật
+  cho: t => ({ T: TAY_NGHI, P: TAY_NGHI2, xoay: 4, dauG: t % 4.2 < .8 ? 4 * s_(t % 4.2 / .8 * Math.PI) : 0, dauN: 3, cuoi: .6, may: .2 }),
+  // cầm vô lăng
+  lai: (t, n) => ({
+    T: { neo: 'vai', cho: [-.12, -.42, .72 + .02 * s_(t)], ngon: [-.35, .75, .5], long: [-.5, -.2, .8], khuyu: [.7, -1, 0], co: [.4, .75, .8, .85, .9] },
+    P: { neo: 'vai', cho: [-.12, -.42 + .03 * s_(t * 1.1), .72], ngon: [-.35, .75, .5], long: [-.5, -.2, .8], khuyu: [.7, -1, 0], co: [.4, .75, .8, .85, .9] }, xoay: 0, dauG: 2 * n, cuoi: .6, may: .2
+  }),
   // giơ ngón cái, gật đầu cười tươi
   good: (t, n) => ({
     P: { neo: 'vai', cho: [.2, -.13 + .05 * Math.exp(-t * 1.6) * s_(t * 11), .66], ngon: [-.9, .12, .42], long: [-.42, 0, -.9], khuyu: [.8, -.75, 0], co: NAM },
@@ -175,61 +225,43 @@ class Loxo {
 function truc(x, n) { x = x.clone().normalize(); n = n.clone().addScaledVector(x, -n.dot(x)).normalize(); return new Matrix4().makeBasis(x, n, x.clone().cross(n)); }
 function quay(x0, n0, x1, n1) { return new Q().setFromRotationMatrix(truc(x1, n1).multiply(truc(x0, n0).transpose())); }
 
+// tay cầm điện thoại áp tai, dùng chung với mọi cử chỉ của tay kia
+const TAY_DT = { neo: 'dau', cho: [.128, -.1, .04], ngon: [-.18, 1, .06], long: [-1, -.1, .1], khuyu: [.6, -1, .15], co: [.35, .5, .55, .6, .62] };
 const NGON = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'], MOI = ['aa', 'ih', 'ou', 'ee', 'oh'];
 class Nguoi {
-  constructor(id, vrm) {
-    const M = MAU[id]; this.id = id; this.M = M; this.vrm = vrm;
-    B3.VRMUtils.rotateVRM0(vrm);
-    // VRM 0 quay mặt về -z trong hệ riêng của nó: đổi dấu x và z để dùng hệ trục của người
-    this.s0 = vrm.meta.metaVersion === '0' ? -1 : 1;
+  constructor(id, vrm, M) {
+    this.id = id; this.M = M; this.vrm = vrm; this.nu = M.nu; this.s0 = 1;
     this.b = n => vrm.humanoid.getNormalizedBoneNode(n);
     this.goc = new B3.Group(); this.goc.add(vrm.scene);
-    this.canh = new B3.Scene(); this.canh.add(this.goc, new B3.HemisphereLight(0xfffaf4, 0xd9a98c, .95));
-    const d = new B3.DirectionalLight(0xfffaf4, 2.25); d.position.set(-1.7, 3.1, 3); d.target.position.set(0, 1.1, 0); d.castShadow = true;
-    d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -.9, right: .9, top: .9, bottom: -.9, near: 1, far: 7 }); d.shadow.normalBias = .012; d.shadow.bias = -.0012; d.shadow.radius = 4;
-    this.canh.add(d, d.target);
-    // chất liệu gốc tô phẳng như tranh; đổi sang chuyển sáng mềm, đổ bóng thật, bỏ viền đen để ra khối 3D
-    vrm.scene.traverse(o => {
-      o.frustumCulled = false; if (!o.isMesh) return;
-      const ds = [].concat(o.material).filter(m => !m.isOutline), mat = /EYE|FaceMouth|FaceEye|FaceBrow/.test(ds.map(m => m.name).join());
-      o.castShadow = !mat; o.receiveShadow = !mat;
-      if (Array.isArray(o.material)) { o.geometry.groups = o.geometry.groups.filter(g => !o.material[g.materialIndex].isOutline); }
-      for (const m of ds) {
-        if (!m.isMToonMaterial) continue;
-        m.outlineWidthFactor = 0; if (mat) continue;
-        if (/SKIN/.test(m.name)) m.color.set('#fbeadf');
-        const da = /SKIN/.test(m.name), toc = /HAIR/.test(m.name);
-        m.shadingToonyFactor = da ? .35 : .1; m.shadingShiftFactor = da ? .12 : -.02; m.giEqualizationFactor = .35;
-        m.shadeColorFactor.set(da ? '#f0b9a2' : toc ? '#8d7f86' : '#a89aa0'); m.shadeMultiplyTexture = m.map;
-        m.parametricRimColorFactor.set('#fff1dc').multiplyScalar(da ? .1 : .2); m.parametricRimFresnelPowerFactor = 4; m.rimLightingMixFactor = 1;
-      }
-    });
+    this.canh = new B3.Scene(); this.canh.environment = moiTruong(); this.canh.environmentIntensity = .85;
+    // đèn chính dịu bên trái, đèn phụ bên phải, đèn viền phía sau tách người khỏi nền
+    const den = (m, i, x, y, z) => { const d = new B3.DirectionalLight(m, i); d.position.set(x, y, z); d.target.position.set(0, 1.35, 0); this.canh.add(d, d.target); return d; };
+    const d = den(0xfff1e2, 2.1, -1.9, 3.1, 3); den(0xdfeaff, .55, 2.6, 1.9, 2.2); den(0xffffff, 1.5, 1.4, 2.8, -2.6);
+    d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -.9, right: .9, top: .8, bottom: -.9, near: 1, far: 7 }); d.shadow.normalBias = .006; d.shadow.bias = -.0006; d.shadow.radius = 5;
+    this.canh.add(this.goc);
     vrm.scene.updateMatrixWorld(true);
     const p = n => this.b(n).getWorldPosition(new V());
     this.dai = [p('leftUpperArm').distanceTo(p('leftLowerArm')), p('leftLowerArm').distanceTo(p('leftHand'))]; this.canhTay = this.dai[0] + this.dai[1];
     this.dau0 = p('head'); this.hong0 = p('hips'); this.vai0 = p('leftUpperArm');
-    // máy ảnh: M.ti điểm mỗi mét, đỉnh đầu ở M.dinh
-    const dinh = this.dau0.y + (id === 'co' ? .245 : .25), cao = CAO / M.ti;
-    this.may = new B3.PerspectiveCamera(16, RONG / CAO, .1, 30);
-    const xa = cao / 2 / Math.tan(8 * D), y = dinh - (CAO / 2 - M.dinh) / M.ti;
-    this.may.position.set((RONG / 2 - M.x) / M.ti, y, xa);
-    this.nguoiXem = new V(0.15, dinh - .1, xa);
+    this.dinh = new B3.Box3().setFromObject(vrm.scene).max.y; this.yMat = p('leftEye').y - this.dau0.y; this.zMat = p('leftEye').z - this.dau0.z;
+    this.may = new B3.PerspectiveCamera(16, 1, .1, 30); this.khung({ x: M.x, dinh: M.dinh, ti: M.ti, w: RONG, h: CAO });
     this.dich = new B3.Object3D(); this.canh.add(this.dich); vrm.lookAt.target = this.dich;
-    if (M.kinh) this.deoKinh();
+    
     this.lx = { than: new Loxo(5.5), dau: new Loxo(7), mat: new Loxo(16), mieng: new Loxo(30), mat_: new Loxo(9), T: new Loxo(8.5), P: new Loxo(8.5), nT: new Loxo(13), nP: new Loxo(13) };
     this.chop = 2; this.i = 0;
   }
-  deoKinh() {
-    // kính gọng mảnh, gắn vào xương đầu
-    const dau = this.vrm.humanoid.getRawBoneNode('head'), mat = ['leftEye', 'rightEye'].map(n => this.vrm.humanoid.getRawBoneNode(n)), g = new B3.Group();
-    const den = new B3.MeshStandardMaterial({ color: '#2a2c38', roughness: .35, metalness: .3 }), s = this.s0, a = dau.worldToLocal(mat[0].getWorldPosition(new V())), y = a.y - .004, z = s * .098, r = .0285, x0 = .0345;
-    for (const k of [-1, 1]) {
-      const v = new B3.Mesh(new B3.TorusGeometry(r, .0016, 10, 48), den); v.scale.y = .84; v.position.set(k * x0, y, z); v.rotation.y = k * .16 * s; g.add(v);
-      const c = new B3.CatmullRomCurve3([v3([k * (x0 + r - .001), y + .006, z - s * .003]), v3([k * .073, y + .008, z - s * .035]), v3([k * .077, y + .004, z - s * .085])]);
-      g.add(new B3.Mesh(new B3.TubeGeometry(c, 16, .0014, 8), den));
-    }
-    const cau = new B3.CatmullRomCurve3([v3([-x0 + r, y + .004, z]), v3([0, y + .009, z + s * .003]), v3([x0 - r, y + .004, z])]);
-    g.add(new B3.Mesh(new B3.TubeGeometry(cau, 10, .0015, 8), den)); dau.add(g);
+  // Đặt khung hình w x h (đơn vị vẽ): người đứng ở x, đỉnh đầu ở dinh, mỗi mét cao ti đơn vị.
+  khung(k) {
+    const c = this.K; if (c && c.x === k.x && c.dinh === k.dinh && c.ti === k.ti && c.w === k.w && c.h === k.h) return;
+    this.K = { ...k }; const y = this.dinh - (k.h / 2 - k.dinh) / k.ti, xa = k.h / k.ti / 2 / Math.tan(8 * D);
+    this.may.aspect = k.w / k.h; this.may.far = xa + 5; this.may.updateProjectionMatrix(); this.may.position.set((k.w / 2 - k.x) / k.ti, y, xa);
+    this.nguoiXem = new V(.15, this.dinh - .1, Math.min(xa, 4));
+  }
+  camDienThoai(co, ben) {
+    if (!this.dt) { this.dt = new B3.Mesh(new B3.RoundedBoxGeometry(.075, .15, .012, 3, .006), new B3.MeshStandardMaterial({ color: '#20262d', roughness: .3 })); this.dt.castShadow = true; this.canh.add(this.dt); }
+    this.dt.visible = !!co; if (!co) return;
+    const h = this.b((ben > 0 ? 'left' : 'right') + 'Hand'), p = h.getWorldPosition(new V()), d = this.b('head').getWorldPosition(new V());
+    this.dt.position.copy(p).lerp(d, .16); this.dt.position.y += .085; this.dt.rotation.set(-.1, ben * (Math.PI / 2 - .25), ben * -.12);
   }
   // vị trí khớp trong hệ trục của người
   cho(n) { const p = this.vrm.scene.worldToLocal(this.b(n).getWorldPosition(new V())); p.x *= this.s0; p.z *= this.s0; return p; }
@@ -239,7 +271,7 @@ class Nguoi {
   tay(ben, d, nguc, dt) { // ben = 1 tay trái, -1 tay phải
     const ten = ben > 0 ? 'left' : 'right', lx = ben > 0 ? 'T' : 'P', L = this.canhTay, lat = a => new V(a[0] * ben, a[1], a[2]);
     const vai = this.cho(ten + 'UpperArm'), neo = d.neo === 'vai' ? vai.clone().addScaledVector(v3(d.cho).multiply(new V(ben, 1, 1)), L)
-      : d.neo === 'dau' ? this.cho('head').add(new V(d.cho[0] * ben, d.cho[1] + .07, d.cho[2]).applyQuaternion(this.qDau))
+      : d.neo === 'dau' ? this.cho('head').add(new V(d.cho[0] * ben, d.cho[1] + this.yMat, d.cho[2]).applyQuaternion(this.qDau))
       : this.cho('spine').add(new V(d.cho[0] * ben, d.cho[1] + .05, d.cho[2]).applyQuaternion(nguc));
     const ng = lat(d.ngon).normalize(), lo = lat(d.long).normalize(), kh = lat(d.khuyu).normalize();
     const rel = neo.sub(vai); // lò xo tính tương đối với vai để tay đi theo thân
@@ -276,7 +308,11 @@ class Nguoi {
   cap(o, dt) {
     const nhe = o.nhe ? 0 : 1, i = this.i += dt, t = nhe ? o.t : Math.min(o.t, .7);
     const nhip = o.noi ? Math.pow(Math.max(0, s_(i * 3.1) * .6 + s_(i * 1.27 + 1) * .4), 1.3) * nhe : 0;
-    const c = (CU_CHI[o.tay] || CU_CHI.rest)(t, nhip, this.M), v = this.vrm;
+    // o.lat: người đứng bên phải khung, đổi mọi cử chỉ sang bên đối xứng; o.huong = độ xoay thân về phía bạn nói chuyện, o.nhin = độ xoay đầu
+    const c0 = (CU_CHI[o.tay] || CU_CHI.rest)(t, nhip, this.M), v = this.vrm, L = o.lat ? -1 : 1, c = { ...c0 };
+    if (o.dt) { const nghe = o.tay === 'rest' || o.tay === 'cho'; c.P = TAY_DT; c.T = c0.T === TAY_BUONG || nghe ? TAY_BUONG : c0.T; c.dauN = (c0.dauN || 0) - 4; if (c0.T === TAY_BUONG && !nghe) c.T = c0.P.neo === 'vai' ? { ...c0.P } : TAY_BUONG; }
+    c.xoay = ((c0.xoay || 0) + (o.huong || 0)) * L; c.than = (c0.than || 0) * L; c.nghieng = (c0.nghieng || 0) * L; c.dauN = (c.dauN || 0) * L; c.dauX = (c0.dauX || 0) * L;
+    if (o.lat) [c.T, c.P] = [c.P, c.T];
     // thân: xoay về bảng, thở, đổi chân trụ
     const tho = s_(i * 1.55) * nhe, tru = (s_(i * .47) + .4 * s_(i * .81 + 2)) * nhe;
     const [xoay, than, gap, ngh] = this.lx.than.toi([c.xoay || 0, c.than || 0, (c.gap || 0) + nhip * 1.2, (c.nghieng || 0)], dt);
@@ -287,41 +323,47 @@ class Nguoi {
     const qNguc = this.dat('chest', e(gap + tho * .5, than, -tru * .6 + ngh), qLung), qTren = this.b('upperChest') ? this.dat('upperChest', e(gap + tho * .9, than, -tru * .4 + ngh), qNguc) : qNguc;
     for (const [ten, s] of [['left', 1], ['right', -1]]) { const p = this.dat(ten + 'UpperLeg', e(-1, 0, 1.5 * s), qHong); this.dat(ten + 'LowerLeg', e(2, 0, 1.5 * s), p); }
     // đầu: nhìn người học hoặc nhìn bảng, bù lại phần thân đã xoay
-    const nhin = c.bang ? 34 : 0, [dx, dg, dn] = this.lx.dau.toi([nhin - xoay * (c.bang ? .6 : 1) + (c.dauX || 0), (c.dauG || 0) + (c.bang ? -3 : 0) - (c.tren ? 7 : 0) + s_(i * .9) * nhe, (c.dauN || 0) + s_(i * .6 + 1) * 1.2 * nhe], dt);
+    const nhin = c.bang ? 34 * L : (o.nhin || 0) * L, [dx, dg, dn] = this.lx.dau.toi([nhin - xoay * (c.bang ? .6 : 1) + (c.dauX || 0), (c.dauG || 0) + (c.bang ? -3 : 0) - (c.tren ? 7 : 0) + s_(i * .9) * nhe, (c.dauN || 0) + s_(i * .6 + 1) * 1.2 * nhe], dt);
     const qCo = this.dat('neck', e(dg * .4 + gap * .4, dx * .42, dn * .4), qTren); this.qDau = this.dat('head', e(dg, dx, dn), qCo);
     // vai nhấc theo tay
     this.qVai = {};
     for (const [k, s] of [['T', 1], ['P', -1]]) { const y = this.lx[k].x ? this.lx[k].x[1] : -.3, nang = kep((y + .16) * 60, 0, 13); this.qVai[k] = this.dat((s > 0 ? 'left' : 'right') + 'Shoulder', qTren.clone().multiply(e(0, 0, s * nang)), qTren); }
     this.canh.updateMatrixWorld(true);
     this.tay(1, c.T, qTren, dt); this.tay(-1, c.P, qTren, dt);
+    if (o.dt || this.dt) this.camDienThoai(o.dt, o.lat ? 1 : -1);
     // mắt
-    const lac = Math.floor(i / 1.7), m = this.lx.mat.toi(c.bang ? [2.4, this.nguoiXem.y - .15, 1.4] : c.tren ? [-1.1, this.nguoiXem.y + .9, 2.4] : [this.nguoiXem.x + (lac * 7 % 5 - 2) * .05 * nhe, this.nguoiXem.y + (lac * 3 % 4 - 2) * .03 * nhe, this.nguoiXem.z], dt);
+    const lac = Math.floor(i / 1.7), m = this.lx.mat.toi(c.bang ? [2.4 * L, this.nguoiXem.y - .15, 1.4] : o.nhin && !c.tren ? [Math.sin(o.nhin * 1.25 * D) * 2.4 * L, this.dinh - .12, Math.cos(o.nhin * 1.25 * D) * 2.4] : c.tren ? [-1.1, this.nguoiXem.y + .9, 2.4] : [this.nguoiXem.x + (lac * 7 % 5 - 2) * .05 * nhe, this.nguoiXem.y + (lac * 3 % 4 - 2) * .03 * nhe, this.nguoiXem.z], dt);
     this.dich.position.set(m[0], m[1], m[2]);
     // nét mặt, chớp mắt, khẩu hình
-    const [cuoi, vui, buon, ngac] = this.lx.mat_.toi([c.cuoi || 0, c.vui || 0, c.buon || 0, c.may || 0], dt), E = v.expressionManager;
+    const [cuoi, vui, buon, ngac] = this.lx.mat_.toi([c.cuoi || 0, c.vui || 0, c.buon || 0, c.may || 0], dt), E = { setValue: v.mat };
     if (nhe && i > this.chop + .2) this.chop = i + (lac % 4 === 3 ? .12 : 2 + (lac * 37 % 23) / 9);
     const ch = i > this.chop ? s_(kep((i - this.chop) / .17, 0, 1) * Math.PI) : 0;
-    const am = i * 5.6, k = Math.floor(am), f = am - k, loai = k * 7919 % 13 % 5, manh = o.noi ? (k * 31 % 17 === 0 ? 0 : .55 + (k * 53 % 7) * .06) * Math.pow(s_(f * Math.PI), .6) : 0;
+    const am = i * 5.6, k = Math.floor(am), f = am - k, loai = k * 7919 % 13 % 5, manh = o.am != null ? o.am : o.noi ? (k * 31 % 17 === 0 ? 0 : .55 + (k * 53 % 7) * .06) * Math.pow(s_(f * Math.PI), .6) : 0;
     const mm = this.lx.mieng.toi(MOI.map((_, q) => q === loai ? manh : q === 0 ? manh * .22 : 0), dt);
     MOI.forEach((n, q) => E.setValue(n, mm[q]));
     const noi_ = Math.min(1, mm.reduce((a, b) => a + b, 0) * 1.6);
-    E.setValue('relaxed', cuoi * (.8 - .42 * noi_) * (1 - vui)); E.setValue('happy', vui * (1 - .45 * noi_)); E.setValue('sad', buon); E.setValue('Surprised', ngac * .16); E.setValue('blink', ch * (1 - vui * .9));
+    E.setValue('cuoi', cuoi * (.9 - .45 * noi_) * (1 - vui)); E.setValue('vui', vui * (1 - .5 * noi_)); E.setValue('ma', cuoi * .4 + vui * .5); E.setValue('buon', buon * .7); E.setValue('mayLen', ngac * .5 + nhip * .3 + cuoi * .12); E.setValue('blink', ch);
     v.update(dt);
   }
 }
 const V3E = B3.Object3D && new B3.Object3D().rotation.constructor; // lớp Euler của three
 
-// Vẽ người vào khung 2D c (đã đặt tỉ lệ 960x560); q = số điểm ảnh thật cho một đơn vị khung.
+// Vẽ người vào khung 2D c tại (o.ox, o.oy); q = số điểm ảnh thật cho một đơn vị khung. o.khung đổi cỡ và chỗ đứng, bỏ trống là khung bài giảng.
 let bong;
 function ve(c, ng, o, q) {
-  const dt = kep(ng.luc ? o.gio - ng.luc : 0, 0, .1); ng.luc = o.gio;
-  for (let n = Math.max(1, Math.ceil(dt / .034)), k = 0; k < n; k++) ng.cap(o, dt / n);
-  const w = Math.round(RONG * q), h = Math.round(CAO * q), anh = (boVe().shadowMap.enabled = !o.nheMay, veRa)(ng.canh, ng.may, w, h);
+  const K = o.khung || { x: ng.M.x, dinh: ng.M.dinh, ti: ng.M.ti, w: RONG, h: CAO }, ox = o.ox || 0, oy = o.oy || 0; ng.khung(K);
+  if (o.nhay) for (const l in ng.lx) ng.lx[l].x = null; // chuyển cảnh: vào ngay tư thế mới
+  const dt = kep(ng.luc != null ? o.gio - ng.luc : 0, 0, .1); ng.luc = o.gio;
+  if (dt > 0 || o.nhay || !ng.lx.than.x) for (let n = Math.max(1, Math.ceil(dt / .034)), k = 0; k < n; k++) ng.cap(o, dt / n);
+  const w = Math.round(K.w * q), h = Math.round(K.h * q); boVe().shadowMap.enabled = !o.nheMay;
+  const anh = veRa(ng.canh, ng.may, w, h, 1);
   // bóng mờ của người trên tường
-  bong = bong || document.createElement('canvas'); bong.width = 60; bong.height = 70;
-  const b = bong.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(anh, 0, 0, 60, 70); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#4a2f18'; b.fillRect(0, 0, 60, 70);
-  c.save(); c.globalAlpha = .2; c.imageSmoothingQuality = 'high'; c.drawImage(bong, 20, 13, RONG, CAO); c.restore();
-  c.drawImage(anh, 0, 0, RONG, CAO);
+  if (!o.khongBong) {
+    bong = bong || document.createElement('canvas'); bong.width = 60; bong.height = 70;
+    const b = bong.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(anh, 0, 0, 60, 70); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#4a2f18'; b.fillRect(0, 0, 60, 70);
+    c.save(); c.globalAlpha = .2; c.imageSmoothingQuality = 'high'; c.drawImage(bong, ox + K.w * .042, oy + K.h * .023, K.w, K.h); c.restore();
+  }
+  c.drawImage(anh, ox, oy, K.w, K.h);
 }
 return { tai, ve, lopHoc, CU_CHI };
 })();

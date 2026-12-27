@@ -143,7 +143,6 @@ function veBang(c, b, X_) {
   if (b.k === 'het') { y = vietBang(c, b.f, y, 40, { to: X_.to, min: 28 }) + 14; for (const z of b.cau) y = vietBang(c, z, y, 40, { font: PH, dam: 600, to: X_.to, min: 28 }) + 6; }
 }
 // Người 3D (giaovien3d.js, ba-chieu.min.js và mẫu trong gv/) chỉ được tải khi mở bài giảng; máy không vẽ được 3D thì dùng hình 2D.
-const tep3D = src => new Promise((duoc, hong) => { const e = document.createElement('script'); e.src = src; e.onload = duoc; e.onerror = hong; document.head.append(e); });
 let bo3D;
 const tai3D = id => (bo3D = bo3D || tep3D('ba-chieu.min.js').then(() => tep3D('giaovien3d.js')).catch(e => { bo3D = null; throw e; })).then(() => GV3.tai(id));
 function veLop(cv, X_, now) {
