@@ -104,7 +104,7 @@ function veLop(c, S, t, gio, nheMay, q) {
     to(560, 416, 150, 12, '#c08a52', '#7d4f28'); tron(g, 560, 414, 150, 11, 4); g.fill(); g.fillStyle = '#fff'; tron(g, 580, 408, 34, 7, 3); g.fill(); g.fillStyle = '#ffd98a'; tron(g, 622, 408, 26, 7, 3); g.fill();
   }
   c.drawImage(S.phong, 0, 0, W, 520);
-  c.save(); c.globalCompositeOperation = 'destination-out'; const nhan = t < 5; c.fillRect(376, nhan ? 100 : 57, 536, 300 - (nhan ? 43 : 0)); c.fillRect(424, 340, 488, 63); c.restore();
+  c.save(); c.globalCompositeOperation = 'destination-out'; const nhan = t < 5.5; c.fillRect(376, nhan ? 100 : 57, 536, 300 - (nhan ? 43 : 0)); c.fillRect(424, 340, 488, 63); c.restore();
   if (nhan) { c.fillStyle = '#ffe9a8'; c.font = '700 32px "Be Vietnam Pro",system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(d.vi, 634, 89); }
   const am = mieng(k.M, t), tn = d.turns.some(x => t >= x[0] && t < x[1]), tu = d.steps.some(s => s.w.some(w => t >= w[3][0] - .5 && t < w[3][1] + .4)), b = d.steps.find(s => t >= s.t0 && t < s.t1);
   if (am > .02) S.noiLuc = gio; const noi = gio - (S.noiLuc ?? -9) < .8 && !nhay || am > .02;
