@@ -1,0 +1,43 @@
+<script src="/dev3.js"></script><script>
+const {Vector3:V,Quaternion:Q,Matrix4:M4}=B3,R0='/microsoft/microsoft-rocketbox/Assets/Avatars/';
+const T={Pelvis:'hips',Spine:'spine',Spine1:'chest',Spine2:'upperChest',Neck:'neck',Head:'head',LEye:'leftEye',REye:'rightEye'};
+for(const[a,b]of[['L','left'],['R','right']]){Object.assign(T,{[a+'_Clavicle']:b+'Shoulder',[a+'_UpperArm']:b+'UpperArm',[a+'_Forearm']:b+'LowerArm',[a+'_Hand']:b+'Hand',[a+'_Thigh']:b+'UpperLeg',[a+'_Calf']:b+'LowerLeg',[a+'_Foot']:b+'Foot'});
+['Thumb','Index','Middle','Ring','Little'].forEach((f,i)=>['','1','2'].forEach((k,j)=>T[a+'_Finger'+i+k]=b+f+(i?['Proximal','Intermediate','Distal']:['Metacarpal','Proximal','Distal'])[j]))}
+// hình khuôn mặt cần dùng, gộp từ các hình có sẵn
+const MO={aa:{AA_VI_10_aa:1},ih:{AA_VI_12_I:1},ou:{AA_VI_14_U:1},ee:{AA_VI_11_E:1},oh:{AA_VI_13_O:1},mim:{AA_VI_01_PP:1},rang:{AA_VI_07_SS:1},moi:{AA_VI_02_FF:1},blink:{AK_09_EyeBlinkLeft:1,AK_10_EyeBlinkRight:1},cuoi:{AK_44_MouthSmileLeft:1.25,AK_45_MouthSmileRight:1.25,HB_07_MouthSmile:.22},vui:{AK_44_MouthSmileLeft:.6,AK_45_MouthSmileRight:.6,HB_07_MouthSmile:.75},ma:{AK_07_CheekSquintLeft:1,AK_08_CheekSquintRight:1,AK_19_EyeSquintLeft:.6,AK_20_EyeSquintRight:.6},mayLen:{AK_03_BrowInnerUp:1,AK_04_BrowOuterUpLeft:.8,AK_05_BrowOuterUpRight:.8},mayCau:{AK_01_BrowDownLeft:1,AK_02_BrowDownRight:1},buon:{AK_30_MouthFrownLeft:.7,AK_31_MouthFrownRight:.7,AK_03_BrowInnerUp:.8}};
+async function doi(ten){const[u,u2]=ten.split('+');const a=await mot(u);if(u2){const b=await mot(u2);const pa=a.x.neck.userData.p,pb=b.x.neck.userData.p,d=pa.clone().sub(pb);a.info.push('lech',...d.toArray().map(x=>x.toFixed(3)));const byName=Object.fromEntries(a.sk.bones.map((q,i)=>[q.name,i]));for(const n of['dau','toc']){const o=a.goc.getObjectByName(n);if(o)a.goc.remove(o);const m=b.goc.getObjectByName(n);if(!m)continue;const ge=m.geometry;ge.translate(d.x,d.y,d.z);if(n==='dau'&&/Adult_15/.test(u)){const P=ge.attributes.position,ix=ge.index.array,o=[];for(let i=0;i<ix.length;i+=3){const xa=[0,1,2].some(k=>{const v=ix[i+k];return P.getY(v)<pa.y+.03&&Math.abs(P.getX(v)-pa.x)>.082});if(!xa)o.push(ix[i],ix[i+1],ix[i+2])}ge.setIndex(o)}const si=ge.attributes.skinIndex;for(let i=0;i<si.array.length;i++)si.array[i]=byName[b.sk.bones[si.array[i]].name];b.goc.remove(m);const w=m.morphTargetDictionary;m.bind(a.sk,new M4());a.goc.add(m)}for(const e of['leftEye','rightEye'])a.x[e].position.copy(b.x[e].position).add(b.x.head.userData.p.clone().sub(pb).sub(a.x.head.userData.p.clone().sub(pa)))}
+ const an=await new B3.GLTFExporter().parseAsync(a.goc,{binary:true});return{info:a.info,b64:await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(new Blob([an]))})}}
+async function mot(u){const n=u.split('/')[1],m=new B3.LoadingManager();m.addHandler(/\.tga$/i,{load:(x,ok)=>{const t=new B3.Texture();setTimeout(()=>ok&&ok(t));return t},setPath(){return this},path:''});
+ const g=await new B3.FBXLoader(m).loadAsync(R0+u+'/Export/'+n+'_facial.fbx');let me;g.traverse(o=>{if(o.isSkinnedMesh)me=o});const B={};g.traverse(o=>{if(o.isBone)B[o.name.replace(/^Bip01_?/,'')||'root']=o});
+ me.skeleton.pose();g.updateMatrixWorld(true);
+ const P=b=>b.getWorldPosition(new V()),W=b=>b.getWorldQuaternion(new Q());
+ const xoay=(b,q)=>{const p=W(b.parent);b.quaternion.copy(p.invert().multiply(q).multiply(W(b)));g.updateMatrixWorld(true)};
+ const thang=(b,c,d)=>xoay(b,new Q().setFromUnitVectors(P(c).sub(P(b)).normalize(),d));
+ for(const[a,s]of[['L',1],['R',-1]]){const X=new V(s,0,0);thang(B[a+'_UpperArm'],B[a+'_Forearm'],X);thang(B[a+'_Forearm'],B[a+'_Hand'],X);
+  const h=B[a+'_Hand'],d=P(B[a+'_Finger2']).sub(P(h)).normalize(),n_=P(B[a+'_Finger4']).sub(P(B[a+'_Finger1'])),z=n_.addScaledVector(d,-n_.dot(d)).normalize(),y=z.clone().cross(d),mm=new M4().makeBasis(d,y,z),z2=new V(0,0,-1),y2=z2.clone().cross(X),m2=new M4().makeBasis(X,y2,z2);xoay(h,new Q().setFromRotationMatrix(m2).multiply(new Q().setFromRotationMatrix(mm).invert()));
+  for(const i of[1,2,3,4]){thang(B[a+'_Finger'+i],B[a+'_Finger'+i+'1'],X);thang(B[a+'_Finger'+i+'1'],B[a+'_Finger'+i+'2'],X);}
+ }
+ const san=Math.min(P(B.L_Foot).y,P(B.R_Foot).y),K=.01;
+ // xương mới: không xoay ở tư thế chuẩn
+ const moi={},ds=[];const them=(o,cha)=>{const k=o.name.replace(/^Bip01_?/,''),t=T[k];let c=cha;if(t){const b=new B3.Bone();b.name=t;const p=P(o).multiplyScalar(K);b.userData.p=p;b.position.copy(cha?p.clone().sub(cha.userData.p):p);if(cha)cha.add(b);moi[k]=ds.length;ds.push(b);c=b}for(const x of o.children)if(x.isBone)them(x,c)};them(B.Pelvis,null);
+ const chiSo=me.skeleton.bones.map(b=>{let o=b;while(o&&moi[o.name.replace(/^Bip01_?/,'')]==null)o=o.parent&&o.parent.isBone?o.parent:null;return o?moi[o.name.replace(/^Bip01_?/,'')]:0});
+ // đỉnh ở tư thế chuẩn
+ const G=me.geometry,N=G.attributes.position.count,mat=[].concat(me.material),MT=me.morphTargetDictionary,mw=me.matrixWorld;me.skeleton.update();
+ const pos=G.attributes.position,nor=G.attributes.normal,uv=G.attributes.uv,si=G.attributes.skinIndex,sw=G.attributes.skinWeight;
+ const ma=me.skeleton.bones.map((b,i)=>new M4().multiplyMatrices(b.matrixWorld,me.skeleton.boneInverses[i]).multiply(me.bindMatrix));const e=new Float64Array(16);
+ const goc=new B3.Group();goc.name=n;goc.add(ds[0]);const sk=new B3.Skeleton(ds,ds.map(b=>new M4().makeTranslation(-b.userData.p.x,-b.userData.p.y,-b.userData.p.z)));
+ const ten=Object.keys(MO),info=[];
+ for(let mi=0;mi<mat.length;mi++){const loai=/body/.test(mat[mi].name)?'than':/head/.test(mat[mi].name)?'dau':/opacity/.test(mat[mi].name)?'toc':/steto|helmet/.test(mat[mi].name)?'phu':'';if(!loai){info.push('bo',mat[mi].name);continue}const mm_=loai==='dau'||loai==='toc';const ch=[];for(const gr of G.groups)if(gr.materialIndex===mi)for(let i=gr.start;i<gr.start+gr.count;i++)ch.push(G.index?G.index.getX(i):i);
+  const map=new Map(),idx=[],O={p:[],n:[],u:[],i:[],w:[],m:ten.map(()=>[])};
+  for(const v of ch){e.fill(0);for(let k=0;k<4;k++){const w=sw.getComponent(v,k);if(w)for(let q=0;q<16;q++)e[q]+=w*ma[si.getComponent(v,k)].elements[q]}
+   const t=(x,y,z,w)=>[e[0]*x+e[4]*y+e[8]*z+e[12]*w,e[1]*x+e[5]*y+e[9]*z+e[13]*w,e[2]*x+e[6]*y+e[10]*z+e[14]*w];
+   const p=t(pos.getX(v),pos.getY(v),pos.getZ(v),1).map(x=>x*K),no=t(nor.getX(v),nor.getY(v),nor.getZ(v),0),l=Math.hypot(...no)||1;
+   const dm=mm_?ten.map(x=>{let a=[0,0,0];for(const[k,c]of Object.entries(MO[x])){const q=MT['blendShape1.'+k];if(q==null)continue;const A=G.morphAttributes.position[q];a[0]+=c*(A.getX(v)-(G.morphTargetsRelative?0:pos.getX(v)));a[1]+=c*(A.getY(v)-(G.morphTargetsRelative?0:pos.getY(v)));a[2]+=c*(A.getZ(v)-(G.morphTargetsRelative?0:pos.getZ(v)))}return t(...a,0).map(x=>x*K)}):[];
+   const key=[...p.map(x=>x.toFixed(5)),...no.map(x=>(x/l).toFixed(2)),uv.getX(v).toFixed(5),uv.getY(v).toFixed(5)].join();let j=map.get(key);
+   if(j==null){j=O.p.length/3;map.set(key,j);O.p.push(...p);O.n.push(...no.map(x=>x/l));O.u.push(uv.getX(v),1-uv.getY(v));const W2={};for(let k=0;k<4;k++){const w=sw.getComponent(v,k);if(w)W2[chiSo[si.getComponent(v,k)]]=(W2[chiSo[si.getComponent(v,k)]]||0)+w}const l4=Object.entries(W2).sort((a,b)=>b[1]-a[1]).slice(0,4),s=l4.reduce((a,b)=>a+b[1],0);while(l4.length<4)l4.push([0,0]);O.i.push(...l4.map(x=>+x[0]));O.w.push(...l4.map(x=>x[1]/s));dm.forEach((d,q)=>O.m[q].push(...d))}idx.push(j)}
+  const ge=new B3.BufferGeometry(),F=(a,k)=>new B3.Float32BufferAttribute(a,k);ge.setAttribute('position',F(O.p,3));ge.setAttribute('normal',F(O.n,3));ge.setAttribute('uv',F(O.u,2));ge.setAttribute('skinIndex',new B3.Uint16BufferAttribute(O.i,4));ge.setAttribute('skinWeight',F(O.w,4));ge.setIndex(idx);
+  const ms=new B3.MeshStandardMaterial({name:mat[mi].name});let co=[];
+  if(mm_){O.m.forEach((d,q)=>{if(d.some(x=>Math.abs(x)>1e-5))co.push(q)});if(co.length){ge.morphAttributes.position=ten.map((x,q)=>{const a=F(O.m[q],3);a.name=x;return a});ge.morphTargetsRelative=true}}
+  const s=new B3.SkinnedMesh(ge,ms);s.name=loai;s.bind(sk,new M4());goc.add(s);if(co.length){s.updateMorphTargets()}info.push(s.name,O.p.length/3,co.length)}
+ return{goc,sk,info,x:Object.fromEntries(ds.map(b=>[b.name,b]))}}
+document.title='x'</script>

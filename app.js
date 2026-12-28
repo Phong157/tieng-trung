@@ -705,7 +705,7 @@ const CGR=['Đời sống hằng ngày','Phát âm và số đếm','HSK 1','HSK
 const nextVid=()=>vlist().find(v=>!vidDone[v.id]);
 const poster=(v,big)=>`<span class="pt${vidDone[v.id]?' d':''}"><img src="${bia(v.id)}" alt="" ${big?'':'loading="lazy"'} width="480" height="360"><i>${clock(v.end)}</i>${!vidDone[v.id]&&L.set.vp?.[v.id]?`<u style="width:${pct(L.set.vp[v.id],v.end)}%"></u>`:''}</span>`;
 function vVideos(){const gs=CGR.filter(g=>VD.some(v=>v.g===g));
-  app.innerHTML=`<div class="in"><h1>Học bằng video</h1><p style="margin-top:8px">Bấm một video rồi để nó tự chạy. Bạn nghe, nói theo và nhập vai, chỉ chạm màn hình vài lần.</p>${gs.map(g=>{const a=VD.filter(v=>v.g===g);return`<h2 style="margin-bottom:2px">${esc(g)}</h2><p class="mut" style="margin-bottom:12px">${a.length} video · ${hm(a.reduce((x,v)=>x+v.end,0))} · đã học ${a.filter(v=>vidDone[v.id]).length}${g[0]==='H'?` · <a href="#hsk-${g[4]}" style="color:var(--link)">Từ vựng và ngữ pháp</a>`:''}</p><div class="vg">${VD.filter(v=>v.g===g).map(v=>`<a href="#xem-${v.id}">${poster(v)}<strong>${esc(v.vi)}</strong><span class="mut">${vidDone[v.id]?'Đã xem':esc(v.goal)}</span></a>`).join('')}</div>`}).join('')}<p class="mut" style="margin-top:28px;font-size:14px">Phim hoạt hình. Chữ đơn và từ thông dụng do người bản xứ đọc, câu và lời giảng do máy đọc. <a href="GIAYPHEP.txt" style="color:var(--link)">Nguồn và giấy phép</a></p></div>`}
+  app.innerHTML=`<div class="in"><h1>Học bằng video</h1><p style="margin-top:8px">Bấm một video rồi để nó tự chạy. Bạn nghe, nói theo và nhập vai, chỉ chạm màn hình vài lần.</p>${gs.map(g=>{const a=VD.filter(v=>v.g===g);return`<h2 style="margin-bottom:2px">${esc(g)}</h2><p class="mut" style="margin-bottom:12px">${a.length} video · ${hm(a.reduce((x,v)=>x+v.end,0))} · đã học ${a.filter(v=>vidDone[v.id]).length}${g[0]==='H'?` · <a href="#hsk-${g[4]}" style="color:var(--link)">Từ vựng và ngữ pháp</a>`:''}</p><div class="vg">${VD.filter(v=>v.g===g).map(v=>`<a href="#xem-${v.id}">${poster(v)}<strong>${esc(v.vi)}</strong><span class="mut">${vidDone[v.id]?'Đã xem':esc(v.goal)}</span></a>`).join('')}</div>`}).join('')}<p class="mut" style="margin-top:28px;font-size:14px">Hai cô giáo là hình do AI tạo. Chữ đơn và từ thông dụng do người bản xứ đọc, câu và lời giảng do máy đọc. <a href="GIAYPHEP.txt" style="color:var(--link)">Nguồn và giấy phép</a></p></div>`}
 
 // Bảng nhắc đọc: mỗi chữ một cột gồm nét thanh điệu, chữ Hán, pinyin và cách đọc gần đúng bằng chữ Việt (doc.json, do src/video/cach_doc.py ghi).
 let DC=new Map();
@@ -715,6 +715,8 @@ const guideB=(z,cls='')=>{const d=DC.get(z)?.s;return d?`<div class="gd ${cls}">
 let HA={},CA=new Set;const bia=v=>CA.has(v)?`h/c-${v}.webp`:`v2/${v}.jpg`,canh=(v,a='')=>CA.has(v)?`<img class="canh" src="h/c-${v}.webp" alt="${esc(a)}" width="480" height="360">`:'';const wordPic=z=>HA[z]?`<img src="h/${HA[z]}.webp" alt="" width="256" height="256" loading="lazy">`:IC[DC.get(z)?.i]||IC[{b:'open-book',k1:'gear',k2:'brick',k3:'wrench',k4:'triangular-ruler',k5:'gear',k6:'satellite-antenna',k7:'desktop-computer',k8:'wind-face',k9:'delivery-truck',k10:'robot',k11:'scroll',k12:'hammer-and-wrench',k13:'rescue-workers-helmet',k14:'toolbox',k15:'shopping-cart'}[deckOf.get(z)?.id]||'open-book']||'';
 const pics=o=>o.map(([n,ok])=>`<button class="pic" data-ok="${ok?1:''}" aria-label="Hình ${esc(n.replace(/-/g,' '))}">${IC[n]||''}</button>`).join('');
 function leaveVid(){if(!X)return;if(X.pos&&!X.fin){(L.set.vp??={})[X.id]=X.pos;L.set.vl=X.id;setSave()}X.dead=1;X.v?.pause();X.stop?.();if(X.url)URL.revokeObjectURL(X.url);X=null}
+// tải một tệp mã một lần, dùng chung với giang.js
+const tepDa={},tep3D=u=>tepDa[u]||(tepDa[u]=new Promise((r,j)=>{const e=document.createElement('script');e.src=u;e.onload=r;e.onerror=()=>{delete tepDa[u];e.remove();j(Error(u))};document.head.append(e)}));
 async function vWatch(id){const d=VM.get(id);if(!d)return go('bai-hoc');leaveVid();hush();const les=/^b\d/.test(id)?+id.slice(1):0;
   const me=X={d,id,said:0,done:new Set,ok:0,n:0};
   app.innerHTML=`<div class="vw"><div class="stage" id="stage"><video id="vid" playsinline preload="auto" poster="v2/${id}.jpg"></video><div id="ov" class="ov"><button class="go" id="play" disabled aria-busy="true">Đang tải video…</button></div></div>
@@ -726,9 +728,11 @@ async function vWatch(id){const d=VM.get(id);if(!d)return go('bai-hoc');leaveVid
   ${d.lines?`<details class="tx"><summary>Lời thoại, chạm vào câu để nghe</summary><ul class="list">${d.lines.map((l,i)=>`<li><button class="lnb" data-l="${i}"><span class="zh" lang="zh">${esc(l[1])}</span><span class="py">${esc(l[2])}</span><span class="rd">${reading(l[1])}</span><span class="mut">${esc(l[3])}</span></button></li>`).join('')}</ul></details>`:''}
   ${les?`<p style="margin-top:14px"><a href="#lop-${les}" style="color:var(--link)">Học kỹ bài này với thầy: ngữ pháp, bài tập, hỏi đáp</a></p>`:''}</div></div>`;
   const v=me.v=$('#vid'),ov=$('#ov'),pb=$('#play');
+  // nhân vật mới vẽ đè lên video (video3d.js); không tải được thì để hình cũ của video
+  const ba3=[...(d.parts?['ba-chieu.min.js','giaovien3d.js']:['nguoianh.js']),'video3d.js'].reduce((p,f)=>p.then(()=>tep3D(f)),Promise.resolve()).then(()=>V3.tai(d)).then(S=>{if(X===me)V3.gan(v,S,()=>X===me&&!me.dead,()=>me.on)}).catch(e=>console.warn('Xem video bằng hình cũ',e));
   try{const r=await fetch(`v2/${id}.mp4`);if(!r.ok)throw 0;const tot=d.size,rd=r.body?.getReader?.();let ch=[],n=0;if(rd)for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;if(X!==me)return rd.cancel();pb.textContent=`Đang tải ${Math.min(99,pct(n,tot))}%`}else ch=[await r.arrayBuffer()];me.url=URL.createObjectURL(new Blob(ch,{type:'video/mp4'}));v.src=me.url}
   catch{if(X===me){pb.removeAttribute('aria-busy');pb.textContent='Chưa tải được video. Kiểm tra mạng rồi mở lại.'}return}
-  if(X!==me)return;
+  if(X!==me)return;pb.textContent='Đang mời nhân vật vào…';await Promise.race([ba3,new Promise(r=>setTimeout(r,12000))]);if(X!==me)return;
   // các chỗ dừng để tương tác
   const stops=[];if(d.parts){stops.push({t:d.parts[2],f:picQuiz});stops.push({t:d.parts[4],f:talkQuiz})}else d.steps.forEach((s,i)=>{if(s.q)stops.push({t:s.t1,f:()=>soundQuiz(s,i)})});stops.push({t:d.end,f:ending,end:1});
   const marks=d.parts?[d.parts[1],d.parts[2],d.parts[3],d.parts[4]]:d.steps.map(s=>s.t0);
@@ -875,7 +879,7 @@ const stepT=(p,k)=>({g:()=>`Ôn ${p.r.length} cấu trúc đã học`,m:()=>'3 c
 const stepH=(p,k)=>({g:'on-',m:'cau-',s:'noi-',t:'thu-'}[k]||'gap-')+p.id+(k==='a'||k==='b'?k:'');
 const canT=p=>TST.slice(0,5).every(k=>trOf(p)[k]);
 // Bài giảng ngữ pháp trên bảng (giang.js)
-const vGiang=(n,i)=>(vGiang.f??=window.GIANG({$,esc,shuf,pct,hskG,go,hush,begin,log,setSave,leaveVid,auPlay,app,get X(){return X},set X(v){X=v},get L(){return L},get AU(){return AU},get voice(){return voice},get tts(){return tts},get gDone(){return gDone}}))(n,i);
+const vGiang=(n,i)=>(vGiang.f??=window.GIANG({$,esc,shuf,pct,hskG,go,hush,begin,log,setSave,leaveVid,auPlay,app,tep3D,get X(){return X},set X(v){X=v},get L(){return L},get AU(){return AU},get voice(){return voice},get tts(){return tts},get gDone(){return gDone}}))(n,i);
 const openHsk=(n,g)=>{OPENG=g;go('hsk-'+n)};
 function ticketAct(p){const v=lackV(p)[0];if(v)return{t:`Học video: ${VM.get(v).vi}`,f:()=>go('xem-'+v)};const g=lackG(p)[0];return{t:`Học ngữ pháp: ${hskG(p.trip)[g].t}`,f:()=>openHsk(p.trip,g)}}
 // Việc kế tiếp, để người học chỉ cần bấm một nút
