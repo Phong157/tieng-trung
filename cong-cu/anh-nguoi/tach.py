@@ -11,12 +11,11 @@ for n in(1,2,3,4):
         idx=np.flatnonzero(sure)[::41];C=np.linalg.lstsq(A.reshape(-1,10)[idx],a.reshape(-1,3)[idx],rcond=None)[0];bg=A@C;sure=cv2.erode((np.abs(a-bg).max(2)<6+it).astype(np.uint8),np.ones((5,5)))>0
     f=lambda z:cv2.cvtColor(np.clip(z/255,0,1).astype(np.float32),cv2.COLOR_BGR2LAB);la=f(a);D=la-f(bg);d=np.sqrt((D[...,0]**2)+(D[...,1]*1.6)**2+(D[...,2]*1.6)**2);d=gb(d,1)
     m=(d>7).astype(np.uint8)
-    if n!=3: # bỏ máy tính bảng lơ lửng sau hông: chỉ giữ phần thân bên trái đường viền áo, váy
-        vien={1:[(1120,952),(1170,958),(1290,981),(1325,983),(1343,972),(1480,973)],2:[(1120,950),(1160,956),(1200,961),(1285,974),(1296,975),(1400,984),(1480,989)],4:[(1120,945),(1160,949),(1250,964),(1320,971),(1420,975),(1480,977)]}[n]
-        e=np.interp(np.arange(H),[p[0] for p in vien],[p[1] for p in vien])[:,None];m[(Y>1130)&(Y<1445)&(X>e)&(X<1090)]=0
+    if n==3: m[(d>3.2)&(X>478)&(X<572)&(Y>120)&(Y<330)]=1 # tua trâm cài tóc
     k,l,s,_=cv2.connectedComponentsWithStats(m);m=(l==1+s[1:,4].argmax()).astype(np.uint8)
     k,l,s,_=cv2.connectedComponentsWithStats(1-m);m=np.where(np.isin(l,[i for i in range(1,k) if s[i,4]<2500]),1,m).astype(np.uint8)
     al=gb(cv2.erode(m,El(5)),1.3)
+    if n==3:q=np.s_[120:330,478:572];al[q]=np.maximum(al[q],gb(m,1.2)[q]*.95)
     # tóc sẫm trên nền sáng: độ che tính thẳng từ độ sáng
     I=a@[.114,.587,.299];B=bg@[.114,.587,.299];key=np.clip((B-I-9)/(B-105),0,1);trong=gb(cv2.erode(m*(1-((X>805)&(Y>395)&(Y<508)&(X>(858-(Y-395)*.75))&(B-I<150))).astype(np.uint8),El(15)),2);key=np.maximum(key*(cv2.dilate(m,El(9))>0),trong)
     v=np.zeros((H,W),np.float32)
