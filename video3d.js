@@ -28,12 +28,12 @@ function cauThoai(d, k) {
   return o;
 }
 
-// bài phát âm b1 đến b4: hai cô thay phiên nhau (nguoianh.js)
+// bài phát âm b1 đến b4: cô giáo trong nguoianh.js, mỗi bài một bộ đồ
 const coGiao = id => NA.co(+id.slice(1) - 1);
 
 async function tai(d) {
   const k = await json(`cv/${d.id}.json`), lop = /^b\d/.test(d.id) && d.steps;
-  const [nen, mo, truoc, ...ng] = await Promise.all([...(lop ? [0, 0, 0] : [anh(`cv/${k.b}.webp`), anh(`cv/${k.b}-m.webp`), k.t ? anh(`cv/${k.b}-t.webp`) : 0]), ...(lop ? [NA.tai(coGiao(d.id).id)] : k.n.map(v => GV3.tai(v)))]);
+  const [nen, mo, truoc, ...ng] = await Promise.all([...(lop ? [0, 0, 0] : [anh(`cv/${k.b}.webp`), anh(`cv/${k.b}-m.webp`), k.t ? anh(`cv/${k.b}-t.webp`) : 0]), ...(lop ? [NA.tai(coGiao(d.id))] : k.n.map(v => v === 'co' ? NA.tai(NA.co(d.id === 'h4' ? 1 : 3)) : GV3.tai(v)))]);
   return { d, k, lop, nen, mo, truoc, ng, cau: lop ? [] : cauThoai(d, k), doan: -1, tu: [{}, {}] };
 }
 const tron = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
@@ -56,7 +56,10 @@ function giu(S, i, g, gio, nhay) {
   const u = S.tu[i]; if (nhay || !u.g || g !== u.g && gio - u.luc > .9 || gio < u.luc) { if (nhay || g !== u.g) { u.g = g; u.luc = gio; } }
   return { tay: u.g, t: gio - u.luc };
 }
-function nguoi(c, S, i, o, q) { GV3.ve(c, S.ng[i], { noi: o.am > .02, khongBong: 1, ...o }, q); }
+function nguoi(c, S, i, o, q) {
+  // cô giáo trong hội thoại: ảnh quay sang phải nên khi đứng bên phải thì lật lại để nhìn người kia
+  if (S.ng[i].anh) { const K = o.khung; c.save(); if (i) { c.translate(2 * o.ox + K.w, 0); c.scale(-1, 1); } NA.ve(c, S.ng[i], { ...o, khung: { ...K, x: i ? K.w - K.x : K.x, ti: K.ti * .385 } }, q); c.restore(); return; }
+  GV3.ve(c, S.ng[i], { noi: o.am > .02, khongBong: 1, ...o }, q); }
 
 function veThoai(c, S, t, gio, nheMay, q) {
   const { k, d } = S, f = floor(t * F + .02), n = k.S.findIndex(s => f >= s[0] && f < s[1]); if (n < 0) { S.doan = -1; return false; }
@@ -98,7 +101,7 @@ function veLop(c, S, t, gio, nheMay, q) {
   const am = mieng(k.M, t), tn = d.turns.some(x => t >= x[0] && t < x[1]), tu = d.steps.some(s => s.w.some(w => t >= w[3][0] - .5 && t < w[3][1] + .4)), b = d.steps.find(s => t >= s.t0 && t < s.t1);
   if (am > .02) S.noiLuc = gio; const noi = gio - (S.noiLuc ?? -9) < .8 && !nhay || am > .02;
   const g = t < 2.4 ? 'wave' : t > d.end - 4 ? 'thu' : tn ? 'listen' : tu ? 'point' : !noi ? 'rest' : ['talk', 'point', 'up', 'talk', 'point'][floor((b ? t - b.t0 : t) / 3.4) % 5];
-  NA.ve(c, S.ng[0], { ...giu(S, 0, g, gio, nhay), am: tn ? 0 : am, mau: coGiao(d.id).mau, khung: { x: 176, dinh: 52, ti: 286, w: 520, h: 520 }, nhay, gio }, q);
+  NA.ve(c, S.ng[0], { ...giu(S, 0, g, gio, nhay), am: tn ? 0 : am, khung: { x: 168, dinh: 40, ti: 190, w: 600, h: 520 }, nhay, gio }, q);
   c.restore(); return true;
 }
 
