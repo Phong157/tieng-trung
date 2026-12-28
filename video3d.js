@@ -1,7 +1,7 @@
 'use strict';
 // Nhân vật và bối cảnh mới cho video bài học: hội thoại dùng người 3D (giaovien3d.js), bài phát âm dùng ảnh cô giáo (nguoianh.js). Tệp mp4 vẫn cho tiếng nói, chữ và thẻ hình; phần hình người
 // được vẽ mới bằng một lớp canvas đặt trên video, khớp theo giờ của video. Máy không chạy được 3D thì xem hình cũ trong mp4.
-// cv/<id>.json do cong-cu/khop.py ghi ra: b bối cảnh, n hai vai (trái, phải), dt đang gọi điện thoại,
+// cv/<id>.json do cong-cu/khop/ (pt, tl, loi, ghi) ghi ra: b bối cảnh, n hai vai (trái, phải), dt đang gọi điện thoại,
 //   S các đoạn [từ, đến, kiểu khung, ai, dải chữ (2 = lượt người học), thẻ hiện sau mấy khung, (kiểu 0) từ, đến, ai nói…], đơn vị là khung 1/12 giây;
 //   M độ mở miệng từng khung 0-9; C [từ, đến, câu thoại thứ mấy, ai] theo giây.
 const V3 = (() => {
