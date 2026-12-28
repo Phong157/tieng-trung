@@ -1,23 +1,19 @@
-// Cô (thầy) đứng bảng giảng từng điểm ngữ pháp, địa chỉ #giang-<cấp>-<điểm>.
+// Cô giáo đứng bảng giảng từng điểm ngữ pháp, địa chỉ #giang-<cấp>-<điểm>.
 // Lời giảng dựng từ data.json (hsk[].p[]) nên điểm ngữ pháp nào cũng có bài giảng, không cần tệp video.
 // Tiếng Trung dùng tiếng thu sẵn trong audio.json; tiếng Việt dùng giọng đọc của máy, máy không có thì hiện chữ.
 // app.js gọi GIANG(cầu nối)(cấp, điểm); mọi thứ mượn của app đều đi qua cầu nối M.
 window.GIANG = M => {
-const { $, esc, shuf, pct, hskG, go, hush, begin, log, setSave, leaveVid, auPlay, app, tep3D } = M, syn = window.speechSynthesis;
-const NGUOI_GIANG = {
-  co: { ten: 'cô', Ten: 'Cô', ve: 'co', giong: /ho[aà]i|linh|female|nữ/i, cao: 1.05 },
-  thay: { ten: 'thầy', Ten: 'Thầy', ve: 'thay', giong: /nam ?minh|male|nam\b/i, cao: 0.75 }
-};
+const { $, esc, shuf, pct, hskG, go, hush, begin, log, leaveVid, auPlay, app, tep3D } = M, syn = window.speechSynthesis;
+const GIONG = /ho[aà]i|linh|female|nữ/i, CAO_GIONG = 1.05; // ưu tiên giọng nữ
 const HAN = /[\u3400-\u9fff]/;
 const chiHan = s => s.replace(/[^\u3400-\u9fff]/g, '');
 
 // ---------- soạn lời giảng: mỗi bước gồm lời nói, dáng đứng và nội dung bảng
-function soanGiang(g, so, ng) {
-  const { ten } = NGUOI_GIANG[ng];
+function soanGiang(g, so) {
   const congThuc = { k: 'ct', t: g.t, f: g.f };
   const docCongThuc = g.f.replace(/\s*\+\s*/g, ', ').replace(/\s*\/\s*/g, ' hoặc ').replace(/；/g, '. ').replace(/^……,?\s*/, '');
   const S = [
-    { noi: `Chào bạn. Hôm nay ${ten} giảng điểm ${so}: ${g.t}.`, tay: 'wave', bang: congThuc },
+    { noi: `Chào bạn. Hôm nay cô giảng điểm ${so}: ${g.t}.`, tay: 'wave', bang: congThuc },
     { noi: `Bạn nhìn lên bảng. Công thức là: ${docCongThuc}.`, tay: 'point', bang: congThuc }
   ];
   for (const cau of g.x.split(/(?<=[.?!])\s+/)) S.push({ noi: cau, tay: 'talk', bang: congThuc });
@@ -25,18 +21,18 @@ function soanGiang(g, so, ng) {
     const bang = { k: 'vd', t: `Ví dụ ${i + 1}`, zh: e[0], py: e[1], vi: e[2] };
     S.push({ noi: i ? 'Thêm một ví dụ nữa.' : 'Ta xem một ví dụ.', zh: e[0], tay: 'point', bang });
     S.push({ noi: `Nghĩa là: ${e[2]}`, tay: 'talk', bang });
-    S.push({ noi: `Bạn nghe lại rồi đọc theo ${ten}.`, zh: e[0], cham: 1, nhai: 1, tay: 'up', bang });
+    S.push({ noi: `Bạn nghe lại rồi đọc theo cô.`, zh: e[0], cham: 1, nhai: 1, tay: 'up', bang });
   });
-  S.push({ noi: `Giờ ${ten} hỏi bạn một câu. Muốn nói "${g.q[0].replace(/[.]$/, '')}" thì câu nào đúng?`, tay: 'think', hoi: 1, bang: { k: 'hoi', t: g.q[0] } });
+  S.push({ noi: `Giờ cô hỏi bạn một câu. Muốn nói "${g.q[0].replace(/[.]$/, '')}" thì câu nào đúng?`, tay: 'think', hoi: 1, bang: { k: 'hoi', t: g.q[0] } });
   S.push({ noi: g.q[3], sauHoi: 1, zh: g.q[1][0], tay: 'good', bang: { k: 'hoi', t: g.q[0], xong: 1 } });
   S.push({ noi: 'Vậy là xong. Bạn đọc to lại mấy câu trên bảng, mỗi câu ba lần nhé. Hẹn gặp lại bạn.', tay: 'wave', bang: { k: 'het', t: g.t, f: g.f, cau: [...g.e.map(e => e[0]), g.q[1][0]] } });
   return S;
 }
 
 // ---------- đọc lời giảng
-const giongViet = ng => {
+const giongViet = () => {
   const v = (() => { try { return (syn?.getVoices() || []).filter(v => /^vi/i.test(v.lang)); } catch { return []; } })();
-  return { v: v.find(x => NGUOI_GIANG[ng].giong.test(x.name)) || v[0] || null, dung: v.some(x => NGUOI_GIANG[ng].giong.test(x.name)) };
+  return { v: v.find(x => GIONG.test(x.name)) || v[0] || null, dung: v.some(x => GIONG.test(x.name)) };
 };
 const doi = ms => new Promise(r => setTimeout(r, ms));
 function docMay(text, v, rate, pitch) {
@@ -64,12 +60,12 @@ async function docDoan(p, v, cao) {
   if (M.tts) try { return await M.tts.speak(p, { language: 'vi' }); } catch (e) { if (e?.code !== 'not_granted' && e?.code !== 'rate_limited') return; }
   await doi(350 + p.length * 62);
 }
-async function docViet(text, ng, con) {
-  const { v, dung } = giongViet(ng), P = NGUOI_GIANG[ng];
+async function docViet(text, con) {
+  const { v, dung } = giongViet();
   for (const p of text.split(/([\u3400-\u9fff][\u3400-\u9fff，、？！。…]*)/)) {
     if (!con()) return;
     if (HAN.test(p)) await docHan(p, 0, con);
-    else if (/[\p{L}\p{N}]/u.test(p)) await docDoan(p.replace(/^[\s,.;:]+/, ''), v, dung ? 1 : P.cao);
+    else if (/[\p{L}\p{N}]/u.test(p)) await docDoan(p.replace(/^[\s,.;:]+/, ''), v, dung ? 1 : CAO_GIONG);
   }
 }
 
@@ -142,10 +138,8 @@ function veBang(c, b, X_) {
   });
   if (b.k === 'het') { y = vietBang(c, b.f, y, 40, { to: X_.to, min: 28 }) + 14; for (const z of b.cau) y = vietBang(c, z, y, 40, { font: PH, dam: 600, to: X_.to, min: 28 }) + 6; }
 }
-// Cô là ảnh chụp cử động được (nguoianh.js, na/), hai cô thay phiên và đổi màu áo theo bài; thầy là người 3D (giaovien3d.js, gv/).
-// Chỉ tải khi mở bài giảng; máy không vẽ được thì dùng hình 2D.
-const taiNguoi = (ng, so) => ng === 'co' ? tep3D('nguoianh.js').then(() => { const k = NA.co(so - 1); return NA.tai(k.id).then(n => ({ n, mau: k.mau })); })
-  : tep3D('ba-chieu.min.js').then(() => tep3D('giaovien3d.js')).then(() => GV3.tai(ng)).then(n => ({ n, ba: 1 }));
+// Cô giáo là ảnh cử động được (nguoianh.js, na/), bốn bộ đồ thay phiên theo bài. Chỉ tải khi mở bài giảng; máy không vẽ được thì dùng hình 2D.
+const taiNguoi = so => tep3D('nguoianh.js').then(() => NA.tai(NA.co(so - 1)));
 function veLop(cv, X_, now) {
   // máy yếu (trung bình dưới 22 hình/giây): vẽ nhỏ hơn và bỏ bóng đổ
   if (X_.nguoi && X_.truoc && now - X_.truoc < 400) { X_.tb = X_.tb ? X_.tb * .96 + (now - X_.truoc) * .04 : 30; if (++X_.khung > 60 && X_.tb > 45) X_.nheMay = 1; }
@@ -156,7 +150,7 @@ function veLop(cv, X_, now) {
   const c = cv.getContext('2d'), t = now / 1000, s = X_.S[X_.i], noi = X_.noi, N = X_.nguoi;
   const nhe = matchMedia('(prefers-reduced-motion: reduce)').matches;
   c.setTransform(1, 0, 0, 1, 0, 0);
-  if (N) c.drawImage(N.ba ? GV3.lopHoc(w, h, 'nen') : NA.phong(w, 960, 560, 490, [332, 24, 608, 440]), 0, 0, w, h);
+  if (N) c.drawImage(NA.phong(w, 960, 560, 490, [332, 24, 608, 440]), 0, 0, w, h);
   c.setTransform(w / 960, 0, 0, h / 560, 0, 0);
   if (!N) {
     c.fillStyle = '#e7dfd0'; c.fillRect(0, 0, 960, 560); c.fillStyle = '#c09a68'; c.fillRect(0, 490, 960, 70);
@@ -168,20 +162,17 @@ function veLop(cv, X_, now) {
   // chờ bấm nút: đứng nghỉ; người học đọc to: khum tay lắng nghe; trả lời sai: động viên
   const tay = !X_.daMo ? 'rest' : X_.nghe ? 'listen' : s.sauHoi && !X_.traLoi ? 'thu' : s.tay;
   if (tay !== X_.tay) { X_.tay = tay; X_.tuLuc = now; }
-  if (N && !N.ba) {
-    NA.ve(c, N.n, { tay, t: (now - X_.tuLuc) / 1000, am: noi ? Math.abs(Math.sin(now / 92) * Math.sin(now / 233 + 1)) : 0, nhe, mau: N.mau, khung: { x: 170, dinh: 50, ti: 312, w: 330, h: 560 }, gio: t }, w / 960);
-  } else if (N) {
-    GV3.ve(c, N.n, { tay, t: (now - X_.tuLuc) / 1000, noi, nhe, nheMay: X_.nheMay, gio: t }, w / 960);
-    c.drawImage(GV3.lopHoc(w, h, 'ban'), 0, 0, 960, 560);
+  if (N) {
+    NA.ve(c, N, { tay, t: (now - X_.tuLuc) / 1000, am: noi ? Math.abs(Math.sin(now / 92) * Math.sin(now / 233 + 1)) : 0, nhe, khung: { x: 168, dinh: 46, ti: 200, w: 440, h: 560 }, gio: t }, w / 960);
   } else if (X_.ve2D) {
     const gio = Math.min(1, (now - X_.tuLuc) / 260);
-    GV2.ve(c, NGUOI_GIANG[X_.ng].ve, {
+    GV2.ve(c, 'co', {
       x: 122, y: 178, s: 1, t: nhe ? 0 : t, arm: tay === 'listen' ? 'rest' : tay === 'thu' ? 'talk' : tay, k: gio * (2 - gio),
       mouth: noi ? .12 + .62 * Math.abs(Math.sin(now / 92) * Math.sin(now / 233 + 1)) : 0, blink: t % 3.9 < .13 ? 1 : 0,
       gaze: tay === 'point' ? .9 : .1, brow: X_.nghe ? .8 : noi ? .3 : 0, nod: noi && !nhe ? Math.sin(now / 300) * 1.5 : 0
     });
   } else {
-    c.fillStyle = '#6b5236'; c.font = `600 22px ${PV}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(`${NGUOI_GIANG[X_.ng].Ten} đang vào lớp…`, 164, 270);
+    c.fillStyle = '#6b5236'; c.font = `600 22px ${PV}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(`Cô đang vào lớp…`, 164, 270);
   }
 }
 
@@ -190,22 +181,22 @@ function vGiang(n, so) {
   const G = hskG(n), g = G[so - 1];
   if (!g) return go('hsk-' + n);
   leaveVid(); hush();
-  const ng = M.L.set.gv === 'thay' ? 'thay' : 'co', P = NGUOI_GIANG[ng], tiep = G[so] ? `giang-${n}-${so + 1}` : n < 3 ? `giang-${n + 1}-1` : '';
+  const tiep = G[so] ? `giang-${n}-${so + 1}` : n < 3 ? `giang-${n + 1}-1` : '';
   const me = M.X = {
-    giang: 1, id: 'hsk' + n, ng, i: 0, S: soanGiang(g, so, ng), chon: shuf([[g.q[1], 1], [g.q[2], 0]]), luot: 0, chay: 0, noi: 0, nghe: 0, doiTay: 0, traLoi: null, khung: 0,
+    giang: 1, id: 'hsk' + n, i: 0, S: soanGiang(g, so), chon: shuf([[g.q[1], 1], [g.q[2], 0]]), luot: 0, chay: 0, noi: 0, nghe: 0, doiTay: 0, traLoi: null, khung: 0,
     to: g.f.match(/[\u3400-\u9fff]+/g) || [], stop() { me.luot++; me.chay = me.noi = 0; }
   };
-  app.innerHTML = `<div class="vw"><div class="stage gst"><canvas id="lop" role="img" aria-label="${P.Ten} giáo đứng bên bảng, giảng ${esc(g.t)}"></canvas><div class="ov" id="gov"><button class="go" id="play">Nghe ${P.ten} giảng</button></div></div>
+  app.innerHTML = `<div class="vw"><div class="stage gst"><canvas id="lop" role="img" aria-label="Cô giáo đứng bên bảng, giảng ${esc(g.t)}"></canvas><div class="ov" id="gov"><button class="go" id="play">Nghe cô giảng</button></div></div>
   <div class="in vt"><div class="pb" aria-hidden="true"><i id="gpb"></i></div><p class="gcc" id="gcc"></p><div id="gopt" aria-live="polite"></div>
-  <div class="row gdk"><button id="glui">Lùi</button><button id="gdung">Bắt đầu</button><button id="gtoi">Tới</button><button id="gdoi">Đổi sang ${ng === 'co' ? 'thầy' : 'cô'} giảng</button></div>
+  <div class="row gdk"><button id="glui">Lùi</button><button id="gdung">Bắt đầu</button><button id="gtoi">Tới</button></div>
   <p class="mut" id="ggi" hidden></p><h1 class="vc">${esc(g.t)}</h1><p class="mut">Ngữ pháp HSK ${n}, điểm ${so}/${G.length}</p>
   <div class="row"><a class="bt" href="#hsk-${n}">Tất cả ngữ pháp HSK ${n}</a>${tiep ? `<a class="bt" href="#${tiep}">Điểm tiếp theo</a>` : ''}</div></div></div>`;
   const cv = $('#lop'), cuoi = me.S.length - 1, hoi = me.S.findIndex(s => s.hoi);
   const khung = now => { if (M.X !== me || !cv.isConnected) return; requestAnimationFrame(khung); if (!document.hidden) veLop(cv, me, now); };
   requestAnimationFrame(khung);
-  taiNguoi(ng, so).then(n => { me.nguoi = n; }).catch(e => { console.warn('Không vẽ được giáo viên, dùng hình 2D', e); me.ve2D = 1; });
+  taiNguoi(so).then(n => { me.nguoi = n; }).catch(e => { console.warn('Không vẽ được giáo viên, dùng hình 2D', e); me.ve2D = 1; });
   const giong = () => {
-    if (M.X !== me) return; const e = $('#ggi'); e.hidden = !!(giongViet(ng).v || M.tts);
+    if (M.X !== me) return; const e = $('#ggi'); e.hidden = !!(giongViet().v || M.tts);
     e.textContent = 'Máy này chưa có giọng đọc tiếng Việt nên lời giảng hiện bằng chữ, câu tiếng Trung vẫn có tiếng. Trên Windows, mở trang bằng trình duyệt Edge thường có sẵn giọng Việt.';
   };
   giong(); setTimeout(giong, 1500);
@@ -236,9 +227,9 @@ function vGiang(n, so) {
       begin(); me.nghe = 0; me.doiTay = performance.now(); $('#gopt').innerHTML = ''; hien();
       if (s.hoi) veHoi();
       me.noi = 1;
-      if (s.sauHoi && me.traLoi != null) await docViet(me.traLoi ? 'Đúng rồi.' : 'Chưa đúng.', ng, con);
+      if (s.sauHoi && me.traLoi != null) await docViet(me.traLoi ? 'Đúng rồi.' : 'Chưa đúng.', con);
       if (con() && s.sauHoi) await docHan(s.zh, 0, con);
-      if (con()) await docViet(s.noi, ng, con);
+      if (con()) await docViet(s.noi, con);
       if (con() && s.zh && !s.sauHoi) await docHan(s.zh, s.cham, con);
       if (!con()) return;
       me.noi = 0;
@@ -254,7 +245,6 @@ function vGiang(n, so) {
   $('#play').onclick = chay;
   $('#gdung').onclick = () => { if (me.chay) { me.stop(); me.nghe = 0; hush(); hien(); } else { if (me.i === cuoi) me.i = 0, me.traLoi = null; chay(); } };
   $('#glui').onclick = () => nhay(-1); $('#gtoi').onclick = () => nhay(1);
-  $('#gdoi').onclick = () => { M.L.set.gv = ng === 'co' ? 'thay' : 'co'; setSave(); vGiang(n, so); scrollTo(0, 0); };
   hien();
 }
 return vGiang;
