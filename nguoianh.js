@@ -1,5 +1,5 @@
 'use strict';
-// Cô giáo từ ảnh tĩnh (hình do AI tạo), bốn bộ đồ: nói, chớp mắt, nhướng mày, gật và nghiêng đầu, thở, đưa tay chỉ bảng.
+// Cô giáo từ ảnh tĩnh (hình do AI tạo), bốn bộ đồ: nói, chớp mắt, nhướng mày, gật và nghiêng đầu, thở, đưa tay về phía bảng.
 // NA.tai(id) tải ảnh trong na/; NA.ve(c, ng, o, q) vẽ vào khung 2D, cùng cách gọi với GV3.ve.
 // Đầu và mặt: chương trình điểm ảnh tính xem mỗi điểm lấy màu ở đâu trên ảnh gốc. Tay: ảnh dán lên một tấm lưới, lưới gập ở vai, khuỷu và cổ tay.
 window.NA = (() => {
@@ -11,7 +11,7 @@ const M = { m: [[737, 380], [782, 384], [816, 380]], mt: [[702, 277], [733, 263]
 // hai tay: vai, khuỷu, cổ tay; chia = đường chia tay với thân [y, x]
 const TAY = [
   { n: -1, vai: [428, 610], khuyu: [300, 905], co: [190, 1270], chia: [[540, 415], [600, 420], [700, 442], [850, 464], [1000, 440], [1200, 360], [1700, 330]] },
-  { n: 1, vai: [945, 610], khuyu: [1085, 935], co: [1235, 1240], chia: [[540, 958], [600, 952], [905, 942], [1000, 990], [1200, 1080], [1700, 1100]] }
+  { n: 1, vai: [945, 610], khuyu: [1085, 935], co: [1235, 1240], chia: [[540, 958], [600, 952], [905, 942], [1000, 990], [1100, 1050], [1200, 1118], [1440, 1130], [1700, 1100]] }
 ];
 const CHIA3 = [[[540, 415], [600, 420], [700, 445], [860, 491], [950, 489], [1000, 483], [1200, 472], [1250, 464], [1350, 449], [1450, 430], [1520, 408], [1700, 384]], [[540, 958], [600, 954], [900, 949], [960, 921], [1000, 918], [1100, 919], [1200, 955], [1300, 978], [1400, 995], [1560, 1012], [1700, 1026]]]; // hán phục tay rộng
 const VAI = `attribute vec2 a;attribute vec4 b;attribute vec2 c;varying vec2 v;varying float canh;uniform float luot;uniform vec4 K;uniform vec2 vai[2],khu[2],cot[2];uniform vec3 goc[2];uniform float lac,cao;
@@ -98,9 +98,9 @@ const tai = id => kho[id] ??= (async () => { boVe(); const a = await layAnh(`na/
 // lò xo tắt dần
 function lx(n, k, dich, dt, w) { const s = n.lx[k] ??= { x: dich, v: 0 }, a = w * w * (dich - s.x) - 2 * w * s.v; s.v += a * dt; s.x += s.v * dt; return s.x; }
 
-const DANG = { rest: [-.2, -.12, 0, -.16, -.1, 0], point: [0, 2.2, -.25, -.16, -.1, 0], talk: [-.2, -1.35, 0, -.16, -.1, 0], up: [-.15, 2.4, 0, -.16, -.1, 0], wave: [-.05, 2.4, 0, -.16, -.1, 0], thu: [-.2, -.12, 0, -.2, -1.35, 0] };
-Object.assign(DANG, { moi: DANG.talk, hoi: DANG.talk, minh: DANG.thu, good: DANG.up });
-const DANG3 = { point: [-.36, 2.5, -.1, -.08, -.06, 0], up: [-.36, 2.6, -.1, -.08, -.06, 0], wave: [-.36, 2.6, -.1, -.08, -.06, 0], good: [-.36, 2.6, -.1, -.08, -.06, 0], talk: [-.12, -.45, 0, -.1, 0, 0], thu: [-.08, -.08, 0, -.12, -.45, 0], rest: [-.08, -.08, 0, -.08, -.06, 0], listen: [-.08, -.08, 0, -.08, -.06, 0], think: [-.08, -.08, 0, -.08, -.06, 0] }; // tay áo rộng: gập ít hơn
+// Tay chỉ xoay nhẹ quanh dáng có sẵn trong ảnh (0 = đúng như ảnh): một tấm ảnh không gập khuỷu nhiều được, gập mạnh là tay cong như ống.
+const DANG = { rest: [-.17, -.08, 0, -.15, -.07, 0], point: [.02, .05, .06, -.15, -.07, 0], talk: [-.1, .02, 0, -.13, -.07, 0], up: [-.03, .05, .04, -.13, -.05, 0], thu: [-.12, 0, 0, -.06, -.02, 0] };
+Object.assign(DANG, { wave: DANG.up, good: DANG.up, moi: DANG.up, hoi: DANG.talk, minh: DANG.thu });
 // o: gio (giây, chạy đều), am 0..1 độ mở miệng, tay (cử chỉ đang làm, đổi thành nét mặt và dáng đầu), t, 
 //    khung {x, dinh, ti, w, h}: giữa người, đỉnh đầu, số đơn vị cho một mét như GV3; ox, oy góc khung
 function ve(c, n, o, q) {
@@ -109,13 +109,13 @@ function ve(c, n, o, q) {
   const nhip = am > .05 ? max(0, sin(i * 3.1) * .6 + sin(i * 1.27 + 1) * .4) : 0;
   const T = { wave: { ngh: .035, xoay: 0, gat: 2.5 * exp(-t * 1.3) * sin(t * 5), may: .5, cuoi: 1 }, point: { ngh: -.012, xoay: 1.3, gat: 0, may: .15, cuoi: .3 }, up: { ngh: .018, xoay: .2, gat: .3, may: .8, cuoi: .3 }, listen: { ngh: .05, xoay: -.5, gat: .8 + .8 * sin(t * 3), may: .5, cuoi: .8 }, think: { ngh: .035, xoay: -.9, gat: -.8, may: .4, cuoi: 0 }, good: { ngh: .02, xoay: 0, gat: 2 * exp(-t * .8) * sin(t * 6), may: .5, cuoi: 1.2 }, thu: { ngh: .045, xoay: .3, gat: .8, may: .7, cuoi: .4 } }[o.tay] || { ngh: 0, xoay: 0, gat: 0, may: 0, cuoi: .5 };
   // tay phải (phía bảng) rồi tay trái: góc vai, khuỷu, cổ tay; dương là đưa ra ngoài
-  const Q = (n.id === 'co3' && DANG3[o.tay]) || DANG[o.tay] || DANG.rest, dua = nhip * .06 * (am > .05), vay = o.tay === 'wave' ? .22 * sin(t * 8) * exp(-t * .5) : 0;
+  const Q = DANG[o.tay] || DANG.rest, dua = nhip * .06 * (am > .05), vay = o.tay === 'wave' ? .12 * sin(t * 7) * exp(-t * .5) : 0;
   // nói thì đầu động theo nhịp; miệng đổi giữa tròn, bành và há
   const am_ = kep(am, 0, 1), k = floor(i * 6.2), loai = [1, .86, 1.06, .95, 1.1][k * 7919 % 13 % 5];
   const D = {}; for (let z = max(1, Math.ceil(dt / .017)), j = 0; j < z; j++) { const d = dt / z;
     D.ha = lx(n, 'ha', am_ > .03 ? 3 + am_ * 15 : 0, d, 34); D.hep = lx(n, 'hep', am_ > .03 ? loai : 1, d, 16);
     D.may = lx(n, 'may', T.may + nhip * .6, d, 8); D.cuoi = lx(n, 'cuoi', T.cuoi * (am_ > .03 ? .4 : 1), d, 7);
-    Q.forEach((x, z) => { D['q' + z] = lx(n, 'q' + z, x + (z % 3 === 1 && abs(x) > .5 ? dua * 2 : z === 2 ? vay : 0), d, 6.5); });
+    Q.forEach((x, z) => { D['q' + z] = lx(n, 'q' + z, x + (z === 0 ? dua * .5 : z === 1 ? dua : z === 2 ? vay : 0), d, 6.5); });
     D.xoay = lx(n, 'xoay', T.xoay + .55 * sin(i * .63) + .35 * sin(i * 1.1 + 1), d, 5); D.ngh = lx(n, 'ngh', T.ngh + .011 * sin(i * .8) + .012 * nhip, d, 5); D.gat = lx(n, 'gat', T.gat + .35 * sin(i * .9 + 2) + 1.1 * nhip, d, 8); }
   if (i > n.chop + .24) n.chop = i + (k % 5 === 4 ? .1 : 2.1 + (k * 37 % 23) / 9);
   const f = i - n.chop, chop = f > 0 ? (f < .08 ? f / .08 : f < .12 ? 1 : max(0, 1 - (f - .12) / .12)) : 0;

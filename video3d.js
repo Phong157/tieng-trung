@@ -101,7 +101,7 @@ function veLop(c, S, t, gio, nheMay, q) {
   const am = mieng(k.M, t), tn = d.turns.some(x => t >= x[0] && t < x[1]), tu = d.steps.some(s => s.w.some(w => t >= w[3][0] - .5 && t < w[3][1] + .4)), b = d.steps.find(s => t >= s.t0 && t < s.t1);
   if (am > .02) S.noiLuc = gio; const noi = gio - (S.noiLuc ?? -9) < .8 && !nhay || am > .02;
   const g = t < 2.4 ? 'wave' : t > d.end - 4 ? 'thu' : tn ? 'listen' : tu ? 'point' : !noi ? 'rest' : ['talk', 'point', 'up', 'talk', 'point'][floor((b ? t - b.t0 : t) / 3.4) % 5];
-  NA.ve(c, S.ng[0], { ...giu(S, 0, g, gio, nhay), am: tn ? 0 : am, khung: { x: 168, dinh: 40, ti: 190, w: 600, h: 520 }, nhay, gio }, q);
+  NA.ve(c, S.ng[0], { ...giu(S, 0, g, gio, nhay), am: tn ? 0 : am, khung: { x: 180, dinh: 40, ti: 190, w: 600, h: 520 }, nhay, gio }, q);
   c.restore(); return true;
 }
 
