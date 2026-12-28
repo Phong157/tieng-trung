@@ -163,7 +163,7 @@ function veLop(cv, X_, now) {
   const tay = !X_.daMo ? 'rest' : X_.nghe ? 'listen' : s.sauHoi && !X_.traLoi ? 'thu' : s.tay;
   if (tay !== X_.tay) { X_.tay = tay; X_.tuLuc = now; }
   if (N) {
-    NA.ve(c, N, { tay, t: (now - X_.tuLuc) / 1000, am: noi ? Math.abs(Math.sin(now / 92) * Math.sin(now / 233 + 1)) : 0, nhe, khung: { x: 168, dinh: 46, ti: 200, w: 440, h: 560 }, gio: t }, w / 960);
+    NA.ve(c, N, { tay, t: (now - X_.tuLuc) / 1000, am: noi ? Math.abs(Math.sin(now / 92) * Math.sin(now / 233 + 1)) : 0, nhe, khung: { x: 168, dinh: 46, ti: 200, w: 600, h: 560 }, gio: t }, w / 960);
   } else if (X_.ve2D) {
     const gio = Math.min(1, (now - X_.tuLuc) / 260);
     GV2.ve(c, 'co', {
