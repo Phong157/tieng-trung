@@ -86,7 +86,7 @@ const MAU = {
   thay: { tep: 'gv/thay', dinh: 50, ti: 435, x: 176, voi: .19, cam: -.215 }
 };
 // các vai trong video bài học; k = 't' có lớp tóc, mi rời; 'p' có phụ kiện (mũ, ống nghe)
-for (const v of 'minh:t li:tn phucVu:n banTra:t chuSap:tn thuNgan:tn bac:t leTan:tn dongNghiep: bacSi:tpn giaoHang: banVe:tn baCu:tn me:tn quanDoc:t thoTrang:p minhMu:p tho:p taiXe: ban:t banNu:tn'.split(' ')) {
+for (const v of 'minh:t le:tn phucVu:n banTra:t chuSap:tn thuNgan:tn bac:t leTan:tn dongNghiep: bacSi:tpn giaoHang: banVe:tn baCu:tn me:tn quanDoc:t thoTrang:p minhMu:p tho:p taiXe: ban:t banNu:tn'.split(' ')) {
   const [ten, k] = v.split(':'); MAU[ten] = { tep: 'gv/' + ten, dinh: 60, ti: 450, x: 176, voi: .25, nu: /n/.test(k), cam: -.21, toc: /t/.test(k), phu: /p/.test(k) };
 }
 MAU.co.toc = MAU.thay.toc = true;

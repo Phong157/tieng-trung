@@ -728,8 +728,8 @@ async function vWatch(id){const d=VM.get(id);if(!d)return go('bai-hoc');leaveVid
   ${d.lines?`<details class="tx"><summary>Lời thoại, chạm vào câu để nghe</summary><ul class="list">${d.lines.map((l,i)=>`<li><button class="lnb" data-l="${i}"><span class="zh" lang="zh">${esc(l[1])}</span><span class="py">${esc(l[2])}</span><span class="rd">${reading(l[1])}</span><span class="mut">${esc(l[3])}</span></button></li>`).join('')}</ul></details>`:''}
   ${les?`<p style="margin-top:14px"><a href="#lop-${les}" style="color:var(--link)">Học kỹ bài này với thầy: ngữ pháp, bài tập, hỏi đáp</a></p>`:''}</div></div>`;
   const v=me.v=$('#vid'),ov=$('#ov'),pb=$('#play');
-  // nhân vật 3D vẽ đè lên video (video3d.js); không tải được thì để hình cũ của video
-  const ba3=['ba-chieu.min.js','giaovien3d.js','video3d.js'].reduce((p,f)=>p.then(()=>tep3D(f)),Promise.resolve()).then(()=>V3.tai(d)).then(S=>{if(X===me)V3.gan(v,S,()=>X===me&&!me.dead,()=>me.on)}).catch(e=>console.warn('Xem video bằng hình cũ',e));
+  // nhân vật mới vẽ đè lên video (video3d.js); không tải được thì để hình cũ của video
+  const ba3=[...(d.parts?['ba-chieu.min.js','giaovien3d.js']:['nguoianh.js']),'video3d.js'].reduce((p,f)=>p.then(()=>tep3D(f)),Promise.resolve()).then(()=>V3.tai(d)).then(S=>{if(X===me)V3.gan(v,S,()=>X===me&&!me.dead,()=>me.on)}).catch(e=>console.warn('Xem video bằng hình cũ',e));
   try{const r=await fetch(`v2/${id}.mp4`);if(!r.ok)throw 0;const tot=d.size,rd=r.body?.getReader?.();let ch=[],n=0;if(rd)for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;if(X!==me)return rd.cancel();pb.textContent=`Đang tải ${Math.min(99,pct(n,tot))}%`}else ch=[await r.arrayBuffer()];me.url=URL.createObjectURL(new Blob(ch,{type:'video/mp4'}));v.src=me.url}
   catch{if(X===me){pb.removeAttribute('aria-busy');pb.textContent='Chưa tải được video. Kiểm tra mạng rồi mở lại.'}return}
   if(X!==me)return;pb.textContent='Đang mời nhân vật vào…';await Promise.race([ba3,new Promise(r=>setTimeout(r,12000))]);if(X!==me)return;
@@ -879,7 +879,7 @@ const stepT=(p,k)=>({g:()=>`Ôn ${p.r.length} cấu trúc đã học`,m:()=>'3 c
 const stepH=(p,k)=>({g:'on-',m:'cau-',s:'noi-',t:'thu-'}[k]||'gap-')+p.id+(k==='a'||k==='b'?k:'');
 const canT=p=>TST.slice(0,5).every(k=>trOf(p)[k]);
 // Bài giảng ngữ pháp trên bảng (giang.js)
-const vGiang=(n,i)=>(vGiang.f??=window.GIANG({$,esc,shuf,pct,hskG,go,hush,begin,log,setSave,leaveVid,auPlay,app,get X(){return X},set X(v){X=v},get L(){return L},get AU(){return AU},get voice(){return voice},get tts(){return tts},get gDone(){return gDone}}))(n,i);
+const vGiang=(n,i)=>(vGiang.f??=window.GIANG({$,esc,shuf,pct,hskG,go,hush,begin,log,setSave,leaveVid,auPlay,app,tep3D,get X(){return X},set X(v){X=v},get L(){return L},get AU(){return AU},get voice(){return voice},get tts(){return tts},get gDone(){return gDone}}))(n,i);
 const openHsk=(n,g)=>{OPENG=g;go('hsk-'+n)};
 function ticketAct(p){const v=lackV(p)[0];if(v)return{t:`Học video: ${VM.get(v).vi}`,f:()=>go('xem-'+v)};const g=lackG(p)[0];return{t:`Học ngữ pháp: ${hskG(p.trip)[g].t}`,f:()=>openHsk(p.trip,g)}}
 // Việc kế tiếp, để người học chỉ cần bấm một nút

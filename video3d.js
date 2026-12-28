@@ -1,5 +1,5 @@
 'use strict';
-// Nhân vật và bối cảnh 3D cho video bài học. Tệp mp4 vẫn cho tiếng nói, chữ và thẻ hình; phần hình người
+// Nhân vật và bối cảnh mới cho video bài học: hội thoại dùng người 3D (giaovien3d.js), bài phát âm dùng ảnh cô giáo (nguoianh.js). Tệp mp4 vẫn cho tiếng nói, chữ và thẻ hình; phần hình người
 // được vẽ mới bằng một lớp canvas đặt trên video, khớp theo giờ của video. Máy không chạy được 3D thì xem hình cũ trong mp4.
 // cv/<id>.json do cong-cu/khop.py ghi ra: b bối cảnh, n hai vai (trái, phải), dt đang gọi điện thoại,
 //   S các đoạn [từ, đến, kiểu khung, ai, dải chữ (2 = lượt người học), thẻ hiện sau mấy khung, (kiểu 0) từ, đến, ai nói…], đơn vị là khung 1/12 giây;
@@ -28,9 +28,8 @@ function cauThoai(d, k) {
   return o;
 }
 
-// Bài phát âm: hai cô thay phiên nhau, mỗi video một màu áo
-const AO = ['', '#2f4f86', '#6fb39a', '#a8455a', '#e6d3ae', '#7fa9d6', '#b59ad0', '#5d6470'];
-const coGiao = id => { const i = +id.slice(1) - 1; return { id: i % 2 ? 'co2' : 'co1', mau: AO[i % AO.length] }; };
+// bài phát âm b1 đến b4: hai cô thay phiên nhau (nguoianh.js)
+const coGiao = id => NA.co(+id.slice(1) - 1);
 
 async function tai(d) {
   const k = await json(`cv/${d.id}.json`), lop = /^b\d/.test(d.id) && d.steps;
@@ -92,18 +91,8 @@ function veThoai(c, S, t, gio, nheMay, q) {
 function veLop(c, S, t, gio, nheMay, q) {
   const { d, k } = S, nhay = S.doan !== 0 || Math.abs(t - S.truocDo) > .6; S.doan = 0; S.truocDo = t;
   c.save(); c.beginPath(); c.rect(0, 0, W, 520); c.clip();
-  if (!S.phong || S.phong.width !== c.canvas.width) {
-    const p = S.phong = document.createElement('canvas'); p.width = c.canvas.width; p.height = Math.round(520 * q); const g = p.getContext('2d'); g.scale(q, q);
-    const to = (x, y, w, h, a, b, ngang) => { const m = ngang ? g.createLinearGradient(x, 0, x + w, 0) : g.createLinearGradient(0, y, 0, y + h); m.addColorStop(0, a); m.addColorStop(1, b); g.fillStyle = m; };
-    to(0, 0, W, 440, '#f3ecdc', '#dfd2b8'); g.fillRect(0, 0, W, 440);
-    const s = g.createRadialGradient(250, 60, 20, 250, 60, 620); s.addColorStop(0, '#fffaf0cc'); s.addColorStop(1, '#fffaf000'); g.fillStyle = s; g.fillRect(0, 0, W, 440);
-    to(0, 440, W, 80, '#b98a5b', '#94673e'); g.fillRect(0, 440, W, 80); to(0, 432, W, 12, '#fff8ea', '#c9b48f'); g.fillRect(0, 432, W, 12);
-    g.save(); g.shadowColor = '#4a2f1880'; g.shadowBlur = 26; g.shadowOffsetX = 8; g.shadowOffsetY = 12; to(330, 40, 600, 380, '#a8733f', '#7d4f28'); tron(g, 330, 40, 600, 380, 10); g.fill(); g.restore();
-    g.strokeStyle = '#d6a26a'; g.lineWidth = 2; tron(g, 332, 42, 596, 376, 9); g.stroke();
-    g.fillStyle = '#1f5b47'; g.fillRect(344, 54, 572, 352); g.strokeStyle = '#0d2d2388'; g.lineWidth = 3; g.strokeRect(344, 54, 572, 352);
-    to(560, 416, 150, 12, '#c08a52', '#7d4f28'); tron(g, 560, 414, 150, 11, 4); g.fill(); g.fillStyle = '#fff'; tron(g, 580, 408, 34, 7, 3); g.fill(); g.fillStyle = '#ffd98a'; tron(g, 622, 408, 26, 7, 3); g.fill();
-  }
-  c.drawImage(S.phong, 0, 0, W, 520);
+  c.drawImage(NA.phong(c.canvas.width, W, 520, 440, [330, 40, 600, 380]), 0, 0, W, 520);
+  if (S.bang) { c.fillStyle = S.bang; c.fillRect(346, 56, 568, 348); }
   c.save(); c.globalCompositeOperation = 'destination-out'; const nhan = t < 5.5; c.fillRect(376, nhan ? 100 : 57, 536, 300 - (nhan ? 43 : 0)); c.fillRect(424, 340, 488, 63); c.restore();
   if (nhan) { c.fillStyle = '#ffe9a8'; c.font = '700 32px "Be Vietnam Pro",system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(d.vi, 634, 89); }
   const am = mieng(k.M, t), tn = d.turns.some(x => t >= x[0] && t < x[1]), tu = d.steps.some(s => s.w.some(w => t >= w[3][0] - .5 && t < w[3][1] + .4)), b = d.steps.find(s => t >= s.t0 && t < s.t1);
@@ -111,6 +100,12 @@ function veLop(c, S, t, gio, nheMay, q) {
   const g = t < 2.4 ? 'wave' : t > d.end - 4 ? 'thu' : tn ? 'listen' : tu ? 'point' : !noi ? 'rest' : ['talk', 'point', 'up', 'talk', 'point'][floor((b ? t - b.t0 : t) / 3.4) % 5];
   NA.ve(c, S.ng[0], { ...giu(S, 0, g, gio, nhay), am: tn ? 0 : am, mau: coGiao(d.id).mau, khung: { x: 176, dinh: 52, ti: 286, w: 520, h: 520 }, nhay, gio }, q);
   c.restore(); return true;
+}
+
+// màu bảng đúng như máy này giải mã video, để phần vẽ thêm không lộ mép với phần bảng của video
+function mauBang(v) {
+  const k = document.createElement('canvas'); k.width = k.height = 1; const c = k.getContext('2d'), r = v.videoWidth / W;
+  c.drawImage(v, 860 * r, 300 * r, 4, 4, 0, 0, 1, 1); return `rgb(${[...c.getImageData(0, 0, 1, 1).data].slice(0, 3)})`;
 }
 
 // Gắn vào khung xem: con = hàm cho biết màn hình này còn mở, daChay = đã bấm phát (trước đó để ảnh bìa)
@@ -123,6 +118,7 @@ function gan(v, S, con, daChay) {
     const q = min(nhe ? 1 : 2, devicePixelRatio || 1), w = min(nhe ? 640 : 1440, Math.round(v.clientWidth * q)), h = Math.round(w * .75); if (!w) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const t0 = performance.now(); cuT = v.currentTime;
+    if (S.lop && !S.bang && v.readyState > 1) S.bang = mauBang(v);
     try { ve(cv, S, cuT, now / 1000, nhe); } catch (e) { console.warn('Dừng vẽ 3D trên video', e); hong = 1; cv.remove(); return; }
     // máy yếu: giảm độ nét và bỏ bóng đổ
     if (now - truoc < 400) { tb = tb * .95 + max(now - truoc, performance.now() - t0) * .05; if (++dem > 60 && tb > 60 && !v.paused) nhe = 1; } truoc = now;
@@ -132,6 +128,6 @@ function gan(v, S, con, daChay) {
   // đổi cảnh đúng lúc hình của video đổi
   if (v.requestVideoFrameCallback) { const kh = now => { if (!con() || hong) return; v.requestVideoFrameCallback(kh); if (S.lop) return; const f = floor(v.currentTime * F + .02), n = S.k.S.findIndex(s => f >= s[0] && f < s[1]); if (n !== S.doan) mot(performance.now()); }; v.requestVideoFrameCallback(kh); }
 }
-return { tai, ve, gan, coGiao };
+return { tai, ve, gan };
 })();
 window.V3 = V3;

@@ -98,5 +98,26 @@ function ve(c, n, o, q) {
   g.uniform4f(U('mau'), ...(o.mau ? [...so(o.mau), 1] : [0, 0, 0, 0])); g.drawArrays(g.TRIANGLES, 0, 3);
   c.drawImage(cv, o.ox || 0, o.oy || 0, K.w, K.h);
 }
-return { tai, ve, MAU };
+
+// hai cô thay phiên nhau theo số thứ tự bài, mỗi bài một màu áo; hết một vòng màu thì hai cô đổi màu cho nhau
+const AO = ['', '#2f4f86', '#6fb39a', '#a8455a', '#e6d3ae', '#7fa9d6', '#b59ad0', '#5d6470'];
+const co = i => ({ id: i % 2 ? 'co2' : 'co1', mau: AO[(i + floor(i / AO.length)) % AO.length] });
+
+// phòng học: tường, chân tường và bảng B = [x, y, rộng, cao]; W x H là khung vẽ, san là y của chân tường
+let cu = {};
+function phong(rong, W, H, san, [x, y, w, h]) {
+  const khoa = [rong, W, H, san, x, y, w, h].join(); if (cu.khoa === khoa) return cu.p;
+  const p = document.createElement('canvas'), q = rong / W, g = p.getContext('2d'); p.width = rong; p.height = Math.round(H * q); g.scale(q, q);
+  const to = (y0, cao, a, b) => { const m = g.createLinearGradient(0, y0, 0, y0 + cao); m.addColorStop(0, a); m.addColorStop(1, b); g.fillStyle = m; };
+  const tron = (...a) => { g.beginPath(); g.roundRect(...a); };
+  to(0, san, '#f3ecdc', '#dfd2b8'); g.fillRect(0, 0, W, san);
+  const s = g.createRadialGradient(250, 60, 20, 250, 60, 620); s.addColorStop(0, '#fffaf0cc'); s.addColorStop(1, '#fffaf000'); g.fillStyle = s; g.fillRect(0, 0, W, san);
+  to(san, H - san, '#b98a5b', '#94673e'); g.fillRect(0, san, W, H - san); to(san - 8, 12, '#fff8ea', '#c9b48f'); g.fillRect(0, san - 8, W, 12);
+  g.save(); g.shadowColor = '#4a2f1880'; g.shadowBlur = 26 * q; g.shadowOffsetX = 8 * q; g.shadowOffsetY = 12 * q; to(y, h, '#a8733f', '#7d4f28'); tron(x, y, w, h, 10); g.fill(); g.restore();
+  g.strokeStyle = '#d6a26a'; g.lineWidth = 2; tron(x + 2, y + 2, w - 4, h - 4, 9); g.stroke();
+  g.fillStyle = '#1f5b47'; g.fillRect(x + 14, y + 14, w - 28, h - 28); g.strokeStyle = '#0d2d2388'; g.lineWidth = 3; g.strokeRect(x + 14, y + 14, w - 28, h - 28);
+  const k = x + w / 2 - 70, d = y + h; to(d - 6, 12, '#c08a52', '#7d4f28'); tron(k, d - 6, 150, 11, 4); g.fill(); g.fillStyle = '#fff'; tron(k + 20, d - 12, 34, 7, 3); g.fill(); g.fillStyle = '#ffd98a'; tron(k + 62, d - 12, 26, 7, 3); g.fill();
+  cu = { khoa, p }; return p;
+}
+return { tai, ve, co, phong, MAU };
 })();

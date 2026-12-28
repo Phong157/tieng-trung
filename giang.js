@@ -3,7 +3,7 @@
 // Tiếng Trung dùng tiếng thu sẵn trong audio.json; tiếng Việt dùng giọng đọc của máy, máy không có thì hiện chữ.
 // app.js gọi GIANG(cầu nối)(cấp, điểm); mọi thứ mượn của app đều đi qua cầu nối M.
 window.GIANG = M => {
-const { $, esc, shuf, pct, hskG, go, hush, begin, log, setSave, leaveVid, auPlay, app } = M, syn = window.speechSynthesis;
+const { $, esc, shuf, pct, hskG, go, hush, begin, log, setSave, leaveVid, auPlay, app, tep3D } = M, syn = window.speechSynthesis;
 const NGUOI_GIANG = {
   co: { ten: 'cô', Ten: 'Cô', ve: 'co', giong: /ho[aà]i|linh|female|nữ/i, cao: 1.05 },
   thay: { ten: 'thầy', Ten: 'Thầy', ve: 'thay', giong: /nam ?minh|male|nam\b/i, cao: 0.75 }
@@ -142,9 +142,10 @@ function veBang(c, b, X_) {
   });
   if (b.k === 'het') { y = vietBang(c, b.f, y, 40, { to: X_.to, min: 28 }) + 14; for (const z of b.cau) y = vietBang(c, z, y, 40, { font: PH, dam: 600, to: X_.to, min: 28 }) + 6; }
 }
-// Người 3D (giaovien3d.js, ba-chieu.min.js và mẫu trong gv/) chỉ được tải khi mở bài giảng; máy không vẽ được 3D thì dùng hình 2D.
-let bo3D;
-const tai3D = id => (bo3D = bo3D || tep3D('ba-chieu.min.js').then(() => tep3D('giaovien3d.js')).catch(e => { bo3D = null; throw e; })).then(() => GV3.tai(id));
+// Cô là ảnh chụp cử động được (nguoianh.js, na/), hai cô thay phiên và đổi màu áo theo bài; thầy là người 3D (giaovien3d.js, gv/).
+// Chỉ tải khi mở bài giảng; máy không vẽ được thì dùng hình 2D.
+const taiNguoi = (ng, so) => ng === 'co' ? tep3D('nguoianh.js').then(() => { const k = NA.co(so - 1); return NA.tai(k.id).then(n => ({ n, mau: k.mau })); })
+  : tep3D('ba-chieu.min.js').then(() => tep3D('giaovien3d.js')).then(() => GV3.tai(ng)).then(n => ({ n, ba: 1 }));
 function veLop(cv, X_, now) {
   // máy yếu (trung bình dưới 22 hình/giây): vẽ nhỏ hơn và bỏ bóng đổ
   if (X_.nguoi && X_.truoc && now - X_.truoc < 400) { X_.tb = X_.tb ? X_.tb * .96 + (now - X_.truoc) * .04 : 30; if (++X_.khung > 60 && X_.tb > 45) X_.nheMay = 1; }
@@ -155,7 +156,7 @@ function veLop(cv, X_, now) {
   const c = cv.getContext('2d'), t = now / 1000, s = X_.S[X_.i], noi = X_.noi, N = X_.nguoi;
   const nhe = matchMedia('(prefers-reduced-motion: reduce)').matches;
   c.setTransform(1, 0, 0, 1, 0, 0);
-  if (N) c.drawImage(GV3.lopHoc(w, h, 'nen'), 0, 0);
+  if (N) c.drawImage(N.ba ? GV3.lopHoc(w, h, 'nen') : NA.phong(w, 960, 560, 490, [332, 24, 608, 440]), 0, 0, w, h);
   c.setTransform(w / 960, 0, 0, h / 560, 0, 0);
   if (!N) {
     c.fillStyle = '#e7dfd0'; c.fillRect(0, 0, 960, 560); c.fillStyle = '#c09a68'; c.fillRect(0, 490, 960, 70);
@@ -167,8 +168,10 @@ function veLop(cv, X_, now) {
   // chờ bấm nút: đứng nghỉ; người học đọc to: khum tay lắng nghe; trả lời sai: động viên
   const tay = !X_.daMo ? 'rest' : X_.nghe ? 'listen' : s.sauHoi && !X_.traLoi ? 'thu' : s.tay;
   if (tay !== X_.tay) { X_.tay = tay; X_.tuLuc = now; }
-  if (N) {
-    GV3.ve(c, N, { tay, t: (now - X_.tuLuc) / 1000, noi, nhe, nheMay: X_.nheMay, gio: t }, w / 960);
+  if (N && !N.ba) {
+    NA.ve(c, N.n, { tay, t: (now - X_.tuLuc) / 1000, am: noi ? Math.abs(Math.sin(now / 92) * Math.sin(now / 233 + 1)) : 0, nhe, mau: N.mau, khung: { x: 170, dinh: 50, ti: 312, w: 330, h: 560 }, gio: t }, w / 960);
+  } else if (N) {
+    GV3.ve(c, N.n, { tay, t: (now - X_.tuLuc) / 1000, noi, nhe, nheMay: X_.nheMay, gio: t }, w / 960);
     c.drawImage(GV3.lopHoc(w, h, 'ban'), 0, 0, 960, 560);
   } else if (X_.ve2D) {
     const gio = Math.min(1, (now - X_.tuLuc) / 260);
@@ -200,7 +203,7 @@ function vGiang(n, so) {
   const cv = $('#lop'), cuoi = me.S.length - 1, hoi = me.S.findIndex(s => s.hoi);
   const khung = now => { if (M.X !== me || !cv.isConnected) return; requestAnimationFrame(khung); if (!document.hidden) veLop(cv, me, now); };
   requestAnimationFrame(khung);
-  tai3D(ng).then(n => { me.nguoi = n; }).catch(e => { console.warn('Không vẽ được giáo viên 3D, dùng hình 2D', e); me.ve2D = 1; });
+  taiNguoi(ng, so).then(n => { me.nguoi = n; }).catch(e => { console.warn('Không vẽ được giáo viên, dùng hình 2D', e); me.ve2D = 1; });
   const giong = () => {
     if (M.X !== me) return; const e = $('#ggi'); e.hidden = !!(giongViet(ng).v || M.tts);
     e.textContent = 'Máy này chưa có giọng đọc tiếng Việt nên lời giảng hiện bằng chữ, câu tiếng Trung vẫn có tiếng. Trên Windows, mở trang bằng trình duyệt Edge thường có sẵn giọng Việt.';
