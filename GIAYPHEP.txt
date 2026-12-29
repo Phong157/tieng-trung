@@ -37,7 +37,7 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Cô giáo trong bài giảng ngữ pháp, bài phát âm và hai hội thoại ở lớp học (thư mục na/): hình người hư cấu do AI tạo, chủ app cung cấp, không phải ảnh của người thật. Đã sửa: phóng to, tách nền; cử động do nguoianh.js vẽ. Cách làm: cong-cu/anh-nguoi.
+Cô giáo trong bài giảng ngữ pháp, bài phát âm và hai hội thoại ở lớp học (thư mục na/): hình người hư cấu do AI tạo, chủ app cung cấp, không phải ảnh của người thật. Đã sửa: phóng to, tách nền; cử động do nguoianh.js vẽ. Bộ vest xanh có thêm đoạn phim na/co1.mp4, cắt từ video tạo bằng Google Gemini (cách làm: cong-cu/phim-co-giao). Cách làm: cong-cu/anh-nguoi.
 
 Các nhân vật 3D trong video hội thoại (thư mục gv/): Microsoft Rocketbox Avatar Library, bản quyền (c) Microsoft Corporation, giấy phép MIT (toàn văn giống giấy phép MIT của Fluent Emoji ở dưới). Đã sửa: đổi định dạng, nén ảnh, đổi màu tóc, mắt, ghép đầu và thân. Cách làm: cong-cu/chuyen-nguoi.html.
 https://github.com/microsoft/Microsoft-Rocketbox

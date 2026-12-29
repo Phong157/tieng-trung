@@ -98,7 +98,7 @@ function veLop(c, S, t, gio, nheMay, q) {
   if (S.bang) { c.fillStyle = S.bang; c.fillRect(346, 56, 568, 348); }
   c.save(); c.globalCompositeOperation = 'destination-out'; const nhan = t < 5.5; c.fillRect(376, nhan ? 100 : 57, 536, 300 - (nhan ? 43 : 0)); c.fillRect(424, 340, 488, 63); c.restore();
   if (nhan) { c.fillStyle = '#ffe9a8'; c.font = '700 32px "Be Vietnam Pro",system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(d.vi, 634, 89); }
-  const am = mieng(k.M, t), tn = d.turns.some(x => t >= x[0] && t < x[1]), tu = d.steps.some(s => s.w.some(w => t >= w[3][0] - .5 && t < w[3][1] + .4)), b = d.steps.find(s => t >= s.t0 && t < s.t1);
+  const am = S.im ? 0 : mieng(k.M, t), tn = d.turns.some(x => t >= x[0] && t < x[1]), tu = d.steps.some(s => s.w.some(w => t >= w[3][0] - .5 && t < w[3][1] + .4)), b = d.steps.find(s => t >= s.t0 && t < s.t1);
   if (am > .02) S.noiLuc = gio; const noi = gio - (S.noiLuc ?? -9) < .8 && !nhay || am > .02;
   const g = t < 2.4 ? 'wave' : t > d.end - 4 ? 'thu' : tn ? 'listen' : tu ? 'point' : !noi ? 'rest' : ['talk', 'point', 'up', 'talk', 'point'][floor((b ? t - b.t0 : t) / 3.4) % 5];
   NA.ve(c, S.ng[0], { ...giu(S, 0, g, gio, nhay), am: tn ? 0 : am, khung: { x: 180, dinh: 40, ti: 190, w: 600, h: 520 }, nhay, gio }, q);
@@ -120,7 +120,7 @@ function gan(v, S, con, daChay) {
     if (!daChay() || qz) { if (cv.width) cv.width = 0; return; }
     const q = min(nhe ? 1 : 2, devicePixelRatio || 1), w = min(nhe ? 640 : 1440, Math.round(v.clientWidth * q)), h = Math.round(w * .75); if (!w) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    const t0 = performance.now(); cuT = v.currentTime;
+    const t0 = performance.now(); cuT = v.currentTime; S.im = v.paused;
     if (S.lop && !S.bang && v.readyState > 1) S.bang = mauBang(v);
     try { ve(cv, S, cuT, now / 1000, nhe); } catch (e) { console.warn('Dừng vẽ 3D trên video', e); hong = 1; cv.remove(); return; }
     // máy yếu: giảm độ nét và bỏ bóng đổ

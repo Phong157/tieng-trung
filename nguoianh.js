@@ -94,7 +94,7 @@ function dan(i) {
 }
 const layAnh = async u => { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
 const kho = {};
-const tai = id => kho[id] ??= (async () => { boVe(); const a = await layAnh(`na/${id}.webp`); return { id, anh: dan(a), ...(id === 'co3' ? { nach: 900, luoi: luoi(CHIA3, 900, 150) } : { nach: 890, luoi: luoi(TAY.map(t => t.chia), 890, 120) }), lx: {}, i: 0, chop: 1.5 }; })().catch(e => { delete kho[id]; throw e; });
+const tai = id => kho[id] ??= (async () => { boVe(); const [a, phim] = await Promise.all([layAnh(`na/${id}.webp`), taiPhim(id)]); return { phim, id, anh: dan(a), ...(id === 'co3' ? { nach: 900, luoi: luoi(CHIA3, 900, 150) } : { nach: 890, luoi: luoi(TAY.map(t => t.chia), 890, 120) }), lx: {}, i: 0, chop: 1.5 }; })().catch(e => { delete kho[id]; throw e; });
 // lò xo tắt dần
 function lx(n, k, dich, dt, w) { const s = n.lx[k] ??= { x: dich, v: 0 }, a = w * w * (dich - s.x) - 2 * w * s.v; s.v += a * dt; s.x += s.v * dt; return s.x; }
 
@@ -104,6 +104,7 @@ Object.assign(DANG, { wave: DANG.up, good: DANG.up, moi: DANG.up, hoi: DANG.talk
 // o: gio (giây, chạy đều), am 0..1 độ mở miệng, tay (cử chỉ đang làm, đổi thành nét mặt và dáng đầu), t, 
 //    khung {x, dinh, ti, w, h}: giữa người, đỉnh đầu, số đơn vị cho một mét như GV3; ox, oy góc khung
 function ve(c, n, o, q) {
+  if (n.phim && vePhim(c, n, o)) return;
   const g = boVe(); let dt = kep(o.gio - (n.luc ?? o.gio), 0, .1); n.luc = o.gio; const am = o.am || 0, t = o.t || 0, i = n.i += dt;
   if (o.nhay) n.lx = {};
   const nhip = am > .05 ? max(0, sin(i * 3.1) * .6 + sin(i * 1.27 + 1) * .4) : 0;
@@ -129,6 +130,49 @@ function ve(c, n, o, q) {
   g.uniform3f(U('goc[0]'), D.q3, D.q4, D.q5); g.uniform3f(U('goc[1]'), -D.q0, -D.q1, -D.q2); g.uniform1f(U('nach'), n.nach);
   phan.forEach(([so, dau], z) => { g.uniform1f(U('luot'), z ? 1 : 0); g.drawElements(g.TRIANGLES, so, g.UNSIGNED_SHORT, dau); });
   c.drawImage(cv, o.ox || 0, o.oy || 0, K.w, K.h);
+}
+
+// Bộ đồ nào có đoạn phim na/<id>.mp4 (cô cử động thật) thì dùng phim thay ảnh. Mỗi hình của phim: nửa trái là màu, nửa phải là độ trong.
+// Phim gồm: đoạn nói 0..noi (lặp được), rồi hạ tay xuống, rồi đứng chờ từ cho đến het (lặp được). Máy không phát được phim thì vẫn có ảnh.
+// dinh, giua: đỉnh đầu và giữa người trong hình; dai: một vòng nói; khep: khoảng trong vòng mà tay đang khép, để nối êm với đoạn chờ
+const PHIM = { co1: { noi: 14.5, cho: 15.17, het: 33.1, dai: 3.625, khep: [2.1, 3.4], w: 520, h: 704, dinh: 42, giua: 190, cao: 662 } }, CHO = .4, MO = .18;
+let F, fc;
+function boPhim() {
+  if (F) return F; const k = document.createElement('canvas'), g = k.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true }), p = g.createProgram(); fc = k;
+  for (const [l, m] of [[g.VERTEX_SHADER, 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x,1.-a.y);gl_Position=vec4(a*2.-1.,0.,1.);}'], [g.FRAGMENT_SHADER, 'precision mediump float;varying vec2 v;uniform sampler2D s;void main(){float x=clamp(v.x,.004,.996)*.5;float a=clamp((texture2D(s,vec2(x+.5,v.y)).r-.04)/.92,0.,1.);gl_FragColor=vec4(texture2D(s,vec2(x,v.y)).rgb*a,a);}']]) { const h = g.createShader(l); g.shaderSource(h, m); g.compileShader(h); g.attachShader(p, h); }
+  g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw Error('phim'); g.useProgram(p); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(g.getAttribLocation(p, 'a'), 2, g.FLOAT, false, 0, 0);
+  g.bindTexture(g.TEXTURE_2D, g.createTexture()); for (const [a, b] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, a, b);
+  return F = g;
+}
+const taiPhim = id => new Promise(xong => {
+  const P = PHIM[id]; if (!P) return xong(); let v, het = 0; const thoi = r => { if (het) return; het = 1; clearTimeout(dong); if (!r) { v?.remove(); v?.removeAttribute('src'); } xong(r); };
+  const dong = setTimeout(() => thoi(), 7000);
+  try {
+    boPhim(); v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; for (const a of ['muted', 'playsinline', 'aria-hidden']) v.setAttribute(a, a === 'aria-hidden' ? 'true' : ''); v.tabIndex = -1;
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';
+    v.onerror = () => thoi(); const xem = () => v.play().then(() => { v.currentTime = P.cho; const tam = [0, 0].map(() => { const k = document.createElement('canvas'); k.width = P.w; k.height = P.h; return k; }); thoi({ v, P, nay: tam[0], cu: tam[1], che: 'cho', im: 9, mo: 0, co: 0, doi: 1 }); }).catch(() => thoi());
+    v.oncanplay = () => { v.oncanplay = null; xem(); }; document.body.append(v); v.src = `na/${id}.mp4`; v.load();
+  } catch (e) { thoi(); }
+});
+// trả về false khi chưa có hình nào, lúc đó vẽ bằng ảnh
+function vePhim(c, n, o) {
+  const f = n.phim, { v, P } = f, dt = kep(o.gio - (f.gio ?? o.gio), 0, .1); f.gio = o.gio; if (v.error) { n.phim = 0; return false; }
+  clearTimeout(f.nghi); f.nghi = setTimeout(() => v.pause(), 700); if (v.paused) v.play().catch(e => { if (e.name !== 'AbortError') n.phim = 0; });
+  const nhayDen = t => { f.cu.getContext('2d').clearRect(0, 0, P.w, P.h); f.cu.getContext('2d').drawImage(f.nay, 0, 0); f.mo = f.co ? 1 : 0; f.doi = 1; v.currentTime = t; };
+  // ngắt giọng ngắn thì vẫn nói tiếp; im lâu hơn mới đứng chờ
+  f.im = o.am > .03 && !o.nhe ? 0 : f.im + dt; const noi = f.im < CHO, t = v.currentTime;
+  if (!f.doi) {
+    const u = t % P.dai, khep = u > P.khep[0] && u < P.khep[1];
+    if (noi && f.che === 'cho') { f.che = 'noi'; nhayDen(t < P.noi + .2 ? .6 : 2.6); }
+    else if (!noi && f.che === 'noi') { f.che = 'cho'; nhayDen(khep ? P.noi + .5 : P.noi + .02); }
+    else if (f.che === 'noi' ? t > P.noi - .12 : t > P.het - .15 || v.ended) nhayDen(f.che === 'noi' ? .01 : P.cho);
+  }
+  if (f.doi && !v.seeking && v.readyState > 1) f.doi = 0;
+  if (!f.doi && v.readyState > 1) { const g = boPhim(); if (fc.width !== P.w) { fc.width = P.w; fc.height = P.h; } g.viewport(0, 0, P.w, P.h); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); const x = f.nay.getContext('2d'); x.clearRect(0, 0, P.w, P.h); x.drawImage(fc, 0, 0); f.co = 1; if (f.mo > 0) f.mo = max(0, f.mo - dt / MO); }
+  if (!f.co) return false;
+  const K = o.khung, s = (K.h - K.dinh + 2) / P.cao, e = f.tron ??= document.createElement('canvas'), w = P.w * s, h = P.h * s, x = (o.ox || 0) + K.x - P.giua * s - 38, y = (o.oy || 0) + K.dinh - P.dinh * s;
+  let m = f.nay; if (f.mo > 0) { if (e.width !== P.w) { e.width = P.w; e.height = P.h; } const g = e.getContext('2d'); g.globalCompositeOperation = 'copy'; g.globalAlpha = 1 - f.mo; g.drawImage(f.nay, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = f.mo; g.drawImage(f.cu, 0, 0); m = e; }
+  c.imageSmoothingQuality = 'high'; c.drawImage(m, x, y, w, h); return true;
 }
 
 // bốn bộ đồ thay phiên theo số thứ tự bài: vest xanh, áo kem, hán phục, sườn xám
